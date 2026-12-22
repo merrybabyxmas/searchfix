@@ -12,7 +12,6 @@ permissions:
 
 jobs:
   build:
-    if: github.repository == 'merrybabyxmas/searchfix' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '288ee4bafc663d5691af2eacdd4bcbdca3731d3c'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -21,14 +20,15 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Check the initial release version
+      - name: Check the release tag
+        if: github.event_name == 'release'
         run: |
           python - <<'PY'
-          import tomllib
+          import os, tomllib
           from pathlib import Path
 
           version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-          if version != "0.1.0":
+          if os.environ["GITHUB_REF"] != f"refs/tags/v{version}":
               raise SystemExit(f"Expected release tag v{version}")
           PY
       - name: Build and check distributions
@@ -47,6 +47,7 @@ jobs:
 
   publish:
     needs: build
+    if: github.event_name == 'release' && github.event.action == 'published' && github.repository == 'merrybabyxmas/searchfix'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -59,63 +60,3 @@ jobs:
           name: packages
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
-
-  release:
-    needs: publish
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Release the published commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "SearchFix 0.1.0" \
-            --notes 'First public release. Edit rankings, review related searches and export verified local models with SearchFix Studio.
-
-          Install with `pip install searchfix` or use `pip install "searchfix[demo]"` for the interactive demo.
-
-          [PyPI](https://pypi.org/project/searchfix/0.1.0/) · [Getting started](https://github.com/merrybabyxmas/searchfix#quickstart)'
-  verify:
-    needs: publish
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Verify installation from the public PyPI index
-        run: |
-          cd "$RUNNER_TEMP"
-          python -m venv clean
-          source clean/bin/activate
-          export PIP_INDEX_URL=https://pypi.org/simple PIP_NO_CACHE_DIR=1
-          for i in {1..12}; do
-            if pip install searchfix; then break; fi
-            sleep 10
-          done
-          pip check
-          searchfix --help
-          python - <<'PY'
-          import importlib.metadata as md
-          import pathlib,sys,searchfix
-          from searchfix import SearchFix
-          assert md.version("searchfix")=="0.1.0"
-          assert pathlib.Path(searchfix.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix))
-          def fetch(q):
-              return [{"id":"case","title":"Phone case"},{"id":"phone","title":"Phone"}]
-          s=SearchFix(fetch)
-          assert s("phone").ids==("case","phone")
-          s.prefer("phone", positive="phone",negative="case")
-          assert s("phone").ids==("phone","case")
-          assert s("case").ids==("case","phone")
-          s.commit("Fix phone")
-          s.save("edits.json")
-          r=SearchFix.load("edits.json",fetch)
-          assert r("phone").ids==("phone","case")
-          assert r.test().ok
-          r.rollback()
-          assert r("phone").ids==("case","phone")
-          print("PASS",md.version("searchfix"),searchfix.__file__,"move, isolation, commit, save, load, rollback")
-          PY
