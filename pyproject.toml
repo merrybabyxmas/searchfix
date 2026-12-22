@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "searchfix"
-version = "0.3.0"
+version = "0.3.1"
 description = "Edit, review and roll back search rankings without retraining your model"
 readme = "README.md"
 requires-python = ">=3.10"
