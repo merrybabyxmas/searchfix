@@ -179,11 +179,23 @@ def test_cli(tmp_path, monkeypatch, capsys):
         SearchFix.load(path, s)
 
 
+def test_readme_quickstart():
+    root = Path(__file__).resolve().parents[1]
+    readme = (root / "README.md").read_text(encoding="utf8")
+    assert "pip install searchfix" in readme
+    for name in ("Everyday", "Engines", "Ranking"):
+        path = f"examples/SearchFix_{name}.ipynb"
+        assert (root / path).is_file()
+        url = f"https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/{path}"
+        assert (
+            f"[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)]({url})"
+            in readme
+        )
+
+
 @pytest.mark.integration
 class TestWalkthroughs:
-    @pytest.mark.parametrize(
-        "path", ["README.md", "docs/guide_eng.md", "docs/guide_kor.md"]
-    )
+    @pytest.mark.parametrize("path", ["docs/guide_eng.md", "docs/guide_kor.md"])
     def test_quickstart(self, path, tmp_path, monkeypatch):
         markdown = (Path(__file__).resolve().parents[1] / path).read_text(
             encoding="utf8"
