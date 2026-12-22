@@ -39,13 +39,15 @@ print(search("iphone 11 pro max").titles[0])
 ## Studio
 
 ```sh
-python -m pip install -e ".[demo,encoder]"
+python -m pip install searchfix
 python -m searchfix.studio
 ```
 
 **Ranking flow**는 드래그할 때 원래 순위와 현재 상위 3개를 연결합니다. 막대는 순위를 나타냅니다. BERT 기반 쿼리 인코더에서 **Weight preview**를 선택하면 현재 검색어의 피드백을 복사본에 적용합니다. 가운데 연결선은 마지막 FFN 가중치의 그룹별 변화를 보여줍니다. 카드는 편집 순서를 유지하고 수정 전후 모델 점수를 표시합니다. 미리보기 가중치는 원본이나 내보내기 파일에 반영되지 않습니다.
 
 상단 모델 메뉴에서 **Server device**를 선택하세요. **Auto**는 서버의 첫 번째 CUDA GPU, Apple MPS, CPU 순으로 선택합니다. Studio가 관리하는 신경망 인코더에 적용되며 BM25와 TF-IDF는 CPU에서 실행됩니다. 직접 등록한 검색기는 자체 설정을 따릅니다. 진행률은 완료한 배치의 처리 속도로 남은 시간을 추정합니다. 다운로드 크기를 모르는 동안에는 경과 시간을 표시합니다.
+
+신경망 인코더와 Cross-Encoder 미리보기를 사용하려면 `python -m pip install "searchfix[encoder]"`를 실행하고 Studio를 다시 시작하세요.
 
 ### 순위 검토
 

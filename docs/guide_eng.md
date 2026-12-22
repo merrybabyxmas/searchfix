@@ -39,13 +39,15 @@ For a visual selection, use the displayed result directly with `search.move(resu
 ## Studio
 
 ```sh
-python -m pip install -e ".[demo,encoder]"
+python -m pip install searchfix
 python -m searchfix.studio
 ```
 
 **Ranking flow** links original positions to the top three results as you drag. The bars show rank. With a supported BERT query tower, **Weight preview** runs the current query's comparisons on a copy. The middle connections show grouped changes in the last feed-forward layer. The cards keep your draft order and show before/after model scores. This preview does not change the base model or export its weights.
 
 Choose **Server device** in the model menu. **Auto** uses the first visible CUDA GPU, then Apple MPS, then CPU. The setting applies to Studio-managed neural encoders. BM25 and TF-IDF use CPU. Registered providers control their own placement. The progress bar estimates time remaining from completed batches. Downloads without a known size show elapsed time.
+
+For neural encoders and Cross-Encoder previews, run `python -m pip install "searchfix[encoder]"` and restart Studio.
 
 ### Review a ranking
 

@@ -47,6 +47,22 @@ jobs:
       - run: python -m pytest -q -m torch
       - run: python -m searchfix.studio --help
       - run: python -m build && python -m twine check --strict dist/*
+      - name: Check Studio with only the wheel's default dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/studio-env"
+          source "$RUNNER_TEMP/studio-env/bin/activate"
+          pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          python -m searchfix.studio --help
+          python - <<'PY'
+          from searchfix import SearchFix
+          from searchfix.studio.server import Catalog, server
+
+          catalog = Catalog(Catalog.sample())
+          assert len(catalog.documents) == 5000
+          with server(SearchFix.from_pretrained(catalog)) as http:
+              assert http.server_port > 0
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: distributions

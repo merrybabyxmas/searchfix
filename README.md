@@ -33,6 +33,14 @@ Install SearchFix with Python 3.10 or later.
 pip install searchfix
 ```
 
+Launch [Studio](docs/guide_eng.md#studio) to drag results into place and see the ranking change across 5,000 sample products.
+
+```sh
+python -m searchfix.studio
+```
+
+For neural models and GPU selection, install `pip install "searchfix[encoder]"`.
+
 ## Try it in Colab
 
 Start with **01 Fix Search**. Run the first cell once, then jump to any example.
@@ -48,7 +56,7 @@ Start with **01 Fix Search**. Run the first cell once, then jump to any example.
 Run this example in [Colab](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) or install the example dependencies locally.
 
 ```sh
-pip install searchfix pandas rank-bm25
+pip install searchfix pandas
 ```
 
 ```python
