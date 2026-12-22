@@ -43,6 +43,10 @@ python -m pip install -e ".[demo,encoder]"
 python -m searchfix.studio
 ```
 
+**Ranking flow**는 드래그할 때 원래 순위와 현재 상위 3개를 연결합니다. 막대는 순위를 나타냅니다. BERT 기반 쿼리 인코더에서 **Weight preview**를 선택하면 현재 검색어의 피드백을 복사본에 적용합니다. 가운데 연결선은 마지막 FFN 가중치의 그룹별 변화를 보여줍니다. 카드는 편집 순서를 유지하고 수정 전후 모델 점수를 표시합니다. 미리보기 가중치는 원본이나 내보내기 파일에 반영되지 않습니다.
+
+상단 모델 메뉴에서 **Server device**를 선택하세요. **Auto**는 서버의 첫 번째 CUDA GPU, Apple MPS, CPU 순으로 선택합니다. Studio가 관리하는 신경망 인코더에 적용되며 BM25와 TF-IDF는 CPU에서 실행됩니다. 직접 등록한 검색기는 자체 설정을 따릅니다. 진행률은 완료한 배치의 처리 속도로 남은 시간을 추정합니다. 다운로드 크기를 모르는 동안에는 경과 시간을 표시합니다.
+
 ### 순위 검토
 
 기본 상품은 [Amazon ESCI](https://huggingface.co/datasets/metarank/esci)에서 가져온 제목 5,000개입니다. **Needs review**는 샘플 정답을 이용합니다. **iphone 11 pro max**를 검색하고 휴대폰을 케이스 위로 드래그하거나 방향키를 누르세요. **All items**에서 순서를 바꾸면 카탈로그에만 반영됩니다.
@@ -77,7 +81,7 @@ Studio는 Catalog, BM25Okapi, TF-IDF, SentenceTransformer, BERT, Two-Tower, Hybr
 
 ### 모델과 상품 선택
 
-- GUI 예제에서 상단 **Model**을 연다. **Base model**은 현재 상품을 색인한다. **Saved SearchFix model**은 신뢰할 수 있는 `save_pretrained()` 폴더를 연다. `model.json`과 인덱스 파일을 함께 둔다. 시스템 폴더 선택기를 쓸 수 없으면 `models/이름/`에 복사한 뒤 페이지를 새로 고친다. 모델을 바꾸면 현재 작업을 저장하고 별도 기록을 연다. **Save**는 작업 기록을 저장하며 원본 가중치는 유지한다.
+- 상단 모델 메뉴를 연다. **Base model**은 현재 상품을 색인한다. **Saved SearchFix model**은 신뢰할 수 있는 `save_pretrained()` 폴더를 연다. `model.json`과 인덱스 파일을 함께 둔다. 시스템 폴더 선택기를 쓸 수 없으면 `models/이름/`에 복사한 뒤 페이지를 새로 고친다. 모델을 바꾸면 현재 작업을 저장하고 별도 기록을 연다. **Save**는 작업 기록을 저장하며 원본 가중치는 유지한다.
 - 기본 **Catalog**에서 **Add data**를 연다. UTF-8 TXT는 한 줄에 한 제목, CSV는 첫 줄에 `id,title`, JSON은 `[{"id":"p1","title":"Wireless headphones"}]` 형식을 사용한다. 제목만 필수다. 중복 ID는 허용하지 않는다. 선택 필드인 category는 표시용이며 source_query와 grade(e/s/c/i)는 검토용이다. 교체는 편집 이력이 없을 때만 가능하다.
 - 전체 연결 예제는 `pip install -e ".[all]"`로 설치한다. 인코더는 Hugging Face ID 또는 `encoders/` 아래의 폴더 이름으로 지정한다. Elasticsearch는 SEARCHFIX_ES_URL 및 SEARCHFIX_ES_INDEX와 필요시 SEARCHFIX_ES_KEY를 설정한다. 색인의 _id와 title이 상품과 일치해야 한다. 외부 검색기에는 조회 및 미리보기 검색어가 전송된다. LangChain과 LlamaIndex의 예제는 로컬 BM25를 호출한다. 직접 연결하려면 `studio(models={"provider": lambda docs: SearchFix.from_pretrained(fetch, docs)})`처럼 Catalog 기반 Studio에 팩토리를 전달한다.
 

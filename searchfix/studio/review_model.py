@@ -121,7 +121,12 @@ def evaluate(app, catalog, forecasts, queries):
     rows = []
     protected = {r.query for r in app.rules}
     by_query = {r["query"]: r for r in forecasts}
-    for q in dict.fromkeys(queries):
+    from .runtime import progress
+
+    unique = list(dict.fromkeys(queries))
+    for n, q in enumerate(unique):
+        if n % 10 == 0:
+            progress("Evaluating queries", n, len(unique))
         if not q:
             continue
         current = app(q)

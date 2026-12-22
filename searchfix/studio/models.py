@@ -10,7 +10,9 @@ from pathlib import Path
 
 from searchfix import SearchFix
 from searchfix.update_model.bm25 import words
-from searchfix.update_model.vector import records
+from searchfix.update_model.vector import VectorIndex, records
+
+from .runtime import devices, progress, resolve_device
 
 OPTIONS = {
     "catalog": "Catalog · BM25",
@@ -105,23 +107,56 @@ def local(name, docs, settings):
             raise ValueError("Expected owner/model or a local folder under encoders/.")
         return ref
 
-    model = checkpoint("encoder")
-    if name == "bert":
-        return SearchFix.from_pretrained(model, docs, backend="bert")
-    if name == "sentence_transformer":
-        return SearchFix.from_pretrained(model, docs)
-    if name == "two_tower":
-        from searchfix.update_model.towers import resolve
+    import numpy as np
 
-        return SearchFix.from_pretrained(
-            (resolve(model), resolve(checkpoint("document"))), docs
+    from searchfix.update_model.towers import BertTower, encode
+
+    device = resolve_device(settings.get("device", "auto"))
+    progress("Loading encoder")
+
+    def load(key):
+        ref = checkpoint(key)
+        if name == "bert":
+            tower = BertTower(ref)
+            tower.model.to(device)
+            return tower
+        from sentence_transformers import SentenceTransformer
+
+        return SentenceTransformer(ref, device=device)
+
+    encoder = load("encoder")
+    document = load("document") if name == "two_tower" else encoder
+    chunks = []
+    progress("Encoding products", 0, len(titles))
+    for start in range(0, len(titles), 64):
+        batch = titles[start : start + 64]
+        vectors = (
+            document.encode(batch, normalize_embeddings=True)
+            if name in ("faiss", "qdrant")
+            else encode(document, batch)
         )
-    if name == "hybrid":
-        return SearchFix.from_pretrained([index, model], docs, tokenize="words")
-    from searchfix.update_model.towers import resolve
+        chunks.append(vectors)
+        progress("Encoding products", start + len(batch), len(titles))
+    if not chunks:
+        raise ValueError("Import products before loading an encoder.")
+    vectors = np.concatenate(chunks)
+    progress("Building search index")
+    if name not in ("faiss", "qdrant"):
+        from searchfix.fix import engines
 
-    encoder = resolve(model)
-    vectors = encoder.encode(titles, normalize_embeddings=True)
+        hybrid = name == "hybrid"
+        return SearchFix(
+            VectorIndex(
+                encoder,
+                docs,
+                vectors,
+                metric="cosine",
+                depth=100,
+                kind="dense" if name == "sentence_transformer" else name,
+                lexical=engines.bm25(index, docs, words, 100) if hybrid else None,
+                weight=0.5 if hybrid else 1.0,
+            )
+        )
     if name == "faiss":
         import faiss
 
@@ -208,6 +243,7 @@ class Selector:
         self.active = "catalog"
         self.label = OPTIONS["catalog"]
         self.saved = {}
+        self.settings = {}
 
     def choices(self):
         self.saved = {
@@ -216,6 +252,9 @@ class Selector:
         }
         return dict(
             options={**OPTIONS, **{k: k for k in self.factories if k not in OPTIONS}},
+            devices=devices(),
+            settings=self.settings,
+            encoders=sorted(p.name for p in Path("encoders").glob("*") if p.is_dir()),
             registered=list(self.factories),
             saved=list(self.saved),
             active=self.active,
@@ -225,13 +264,17 @@ class Selector:
     def select(self, name, settings):
         from .server import Catalog
 
+        settings = dict(settings)
+        device = resolve_device(settings.get("device", "auto"))
+        progress("Opening model")
         if name == "catalog":
+            self.settings = settings
             self.active = name
             self.label = OPTIONS[name]
             return self.base, self.base._fetch, self.path
         docs = self.base._fetch.documents
         label = OPTIONS.get(name, name)
-        identity = [name, settings]
+        identity = [name, {k: v for k, v in settings.items() if k != "device"}]
         if name == "elasticsearch":
             identity.extend(
                 os.getenv(k) for k in ("SEARCHFIX_ES_URL", "SEARCHFIX_ES_INDEX")
@@ -257,6 +300,23 @@ class Selector:
         from .release import StudioModel
 
         restored = isinstance(model._fetch, StudioModel)
+        if name == "browse" or name in self.saved:
+            provider = model._fetch
+            if restored:
+                if hasattr(provider.encoder, "net"):
+                    provider.encoder.net.to(device)
+                    context = getattr(provider.encoder, "context_encoder", None)
+                    if hasattr(context, "to"):
+                        context.to(device)
+                    elif hasattr(context, "model"):
+                        context.model.to(device)
+                provider = getattr(provider.catalog, "provider", None)
+            tower = getattr(provider, "encoder", None)
+            if hasattr(tower, "to"):
+                tower.to(device)
+            elif hasattr(tower, "model"):
+                tower.model.to(device)
+        progress("Preparing workspace")
         catalog = (
             model._fetch.catalog
             if restored
@@ -284,5 +344,6 @@ class Selector:
             app._rules = model._fetch.rules
             app.commit("Imported Studio model")
         self.active = name
+        self.settings = settings
         self.label = label
         return app, catalog, path

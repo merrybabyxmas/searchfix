@@ -1296,6 +1296,520 @@
         font-size: 12px;
       }
     }
+    :root {
+      --ink: #132f2b;
+      --line: #dce9e5;
+      --blue: #007a55;
+      --muted: #58716b;
+    }
+    body {
+      background: #f1f7f5;
+    }
+    header {
+      box-shadow: none;
+      border-bottom: 1px solid var(--line);
+    }
+    nav {
+      background: #12342e;
+      height: 62px;
+      gap: 10px;
+      padding: 0 max(3%, calc((100% - 1180px) / 2));
+    }
+    .brand {
+      margin-right: auto;
+      color: #bcded4;
+    }
+    nav #engineButton,
+    nav #save {
+      position: static;
+      transform: none;
+      margin: 0;
+      color: white;
+      background: #ffffff14;
+      border: 1px solid #ffffff20;
+      border-radius: 22px;
+    }
+    nav #engineButton:hover,
+    nav #save:hover {
+      background: #ffffff26;
+    }
+    main,
+    .tools {
+      width: min(1180px, 94%);
+      margin: auto;
+    }
+    .tools {
+      padding: 10px 0;
+      display: flex;
+      flex-wrap: wrap;
+    }
+    main {
+      margin-top: 16px;
+    }
+    article {
+      border: 0;
+      background: none;
+      box-shadow: none;
+      padding: 0;
+    }
+    article:before,
+    h1 svg,
+    .marked:before,
+    h2 > svg {
+      display: none;
+    }
+    h1,
+    h2,
+    .heading h1 {
+      font:
+        650 18px/1.35 Inter,
+        system-ui,
+        sans-serif;
+      color: var(--ink);
+      letter-spacing: -0.4px;
+      margin: 0;
+    }
+    h2 {
+      font-size: 16px;
+    }
+    .heading {
+      min-height: 32px;
+      margin: 0;
+      padding: 0;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    #title {
+      overflow-wrap: anywhere;
+    }
+    .topline,
+    .flowHead,
+    .sectionHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #overview,
+    #releaseBar {
+      margin: 0;
+      gap: 6px;
+    }
+    #overview button,
+    #releaseBar button,
+    #ranktools button,
+    .actions button,
+    #add,
+    button,
+    select {
+      border-radius: 14px;
+    }
+    #overview button {
+      font-size: 13px;
+      background: white;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    #overview strong {
+      font-size: 15px;
+      color: var(--blue);
+    }
+    #overview #queue strong {
+      color: #b96021;
+    }
+    #releaseBar button:not(.primary),
+    #ranktools button,
+    #add {
+      background: white;
+      border: 1px solid var(--line);
+    }
+    #watch button {
+      color: #48645d;
+    }
+    #watch button:before {
+      background: #9776ef;
+    }
+    #watch button[aria-current="true"],
+    button:hover,
+    #hits .grip:hover {
+      background: #e2f5ed;
+      color: #006e4b;
+    }
+    .primary,
+    form button,
+    #apply:not(:disabled) {
+      background: #007e58;
+      color: white;
+    }
+    .primary:hover,
+    form button:hover {
+      background: #056148;
+      color: white;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+      gap: 22px 4%;
+      margin: 18px 0;
+      align-items: start;
+    }
+    .grid > section,
+    .grid > aside {
+      min-width: 0;
+      border: 0;
+      padding: 0;
+      background: transparent;
+    }
+    .grid .impact {
+      grid-column: 1/-1;
+      background: white;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      padding: 20px;
+    }
+    .flowHead {
+      min-height: 38px;
+    }
+    #network {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 480px;
+      object-fit: contain;
+    }
+    #flowNote {
+      text-align: center;
+      min-height: 24px;
+    }
+    #viewMode,
+    dialog select {
+      background: white;
+      color: var(--ink);
+      border: 1px solid #cbded7;
+      border-radius: 12px;
+      padding: 9px;
+      font-size: 14px;
+      max-width: 100%;
+    }
+    form {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 54px;
+      border-radius: 32px;
+      background: white;
+      border: 1px solid #dbe9e3;
+      color: var(--ink);
+      padding: 6px 7px 6px 18px;
+    }
+    form:focus-within {
+      box-shadow: 0 0 0 3px #06be7726;
+      border-color: #06be77;
+    }
+    form button {
+      border-radius: 26px;
+      padding: 10px 18px;
+    }
+    #query {
+      font-size: 16px;
+    }
+    .sectionHead {
+      margin: 14px 0 7px;
+    }
+    #guide {
+      font-size: 12px;
+      margin-bottom: 9px;
+    }
+    #ranktools {
+      margin: 0;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    #ranktools input {
+      border-radius: 16px;
+      min-width: 60px;
+      width: 90px;
+      max-width: 180px;
+    }
+    #hits {
+      max-height: clamp(312px, 46vh, 610px);
+      padding: 2px 4px 2px 1px;
+      scrollbar-width: thin;
+      scrollbar-color: #a9c8be transparent;
+    }
+    #hits .row,
+    .row.floating {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 12px;
+      gap: 11px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      min-height: 92px;
+      color: var(--ink);
+    }
+    #hits .row:hover {
+      border-color: #93cfb9;
+    }
+    #hits .row.slot {
+      background: #d9eee7;
+      outline: 1px dashed #22ae81;
+    }
+    .row.floating {
+      box-shadow: 0 16px 28px #03312521;
+      outline: 2px solid #00b87b;
+    }
+    #hits .row.found {
+      box-shadow: inset 0 0 0 2px #fa9254;
+    }
+    #hits b,
+    .row.floating b {
+      border: none;
+      transform: none;
+      color: var(--ink);
+      font: 700 17px/1 system-ui;
+      min-width: 23px;
+    }
+    #hits .grip,
+    .row.floating .grip {
+      order: 5;
+      color: #849f98;
+      padding: 10px 6px;
+      font-size: 22px;
+    }
+    .tile {
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 50px;
+      height: 50px;
+      background: color-mix(in srgb, var(--accent) 14%, white);
+      color: var(--accent);
+    }
+    .tile svg {
+      width: 30px;
+      height: 30px;
+      stroke-width: 1.65;
+    }
+    .meter {
+      display: block;
+      width: 65%;
+      max-width: 190px;
+      border-radius: 10px;
+      height: 6px;
+      background: #edf2f0;
+      margin: 7px 0 0;
+    }
+    .meter:after {
+      content: "";
+      display: block;
+      width: var(--value);
+      height: 100%;
+      background: var(--accent);
+      border-radius: 10px;
+      transition: width 0.35s;
+    }
+    .row.floating div > span:first-child,
+    #hits .row div > span:first-child {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    #hits small {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    #hits .readout {
+      font-variant-numeric: tabular-nums;
+      color: #007a55;
+    }
+    footer {
+      background: white;
+      border-radius: 18px;
+      padding: 10px;
+      margin: 0;
+      border: 1px solid var(--line);
+    }
+    dialog {
+      border: 0;
+      border-radius: 24px;
+      color: var(--ink);
+      box-shadow: 0 20px 80px #12342e33;
+      max-height: 92dvh;
+      overflow: auto;
+    }
+    dialog::backdrop {
+      background: #0a302b60;
+      backdrop-filter: blur(3px);
+    }
+    #tasks {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 110;
+      width: min(440px, 92%);
+    }
+    .progress,
+    dialog > .progress {
+      display: block;
+      background: white;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin: 6px auto;
+      box-shadow: 0 3px 22px #12342e1c;
+    }
+    dialog > .progress {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    progress {
+      display: block;
+      width: 100%;
+      height: 8px;
+      accent-color: var(--blue);
+    }
+    @media (max-width: 760px) {
+      nav {
+        height: 54px;
+        gap: 5px;
+      }
+      nav #save,
+      nav #engineButton {
+        font-size: 12px;
+        padding: 7px;
+      }
+      #overview,
+      .topline {
+        width: 100%;
+      }
+      #overview button {
+        padding: 6px;
+        font-size: 11px;
+      }
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      #network {
+        max-height: 185px;
+      }
+      #flowNote {
+        font-size: 11px;
+        min-height: 0;
+      }
+      #hits .row,
+      .row.floating {
+        font-size: 13px;
+        gap: 6px;
+        padding: 9px;
+        min-height: 82px;
+      }
+      .tile {
+        width: 36px;
+        height: 40px;
+        border-radius: 12px;
+      }
+      .tile svg {
+        width: 25px;
+        height: 25px;
+      }
+      .grid .impact {
+        padding: 14px;
+      }
+      #watch {
+        overflow-x: auto;
+        min-width: 0;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+      }
+      #watch button {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #releaseBar {
+        width: 100%;
+      }
+      #releaseBar span {
+        display: none;
+      }
+      #ranktools {
+        flex-basis: 100%;
+        justify-content: start;
+      }
+      #ranktools input {
+        max-width: none;
+      }
+      .sectionHead {
+        margin-top: 9px;
+      }
+      #hits {
+        max-height: 42vh;
+      }
+    }
+    h2 span:before {
+      display: none;
+    }
+    #watch {
+      order: 0;
+      flex: 1;
+      min-width: 0;
+    }
+    .tools {
+      flex-wrap: nowrap;
+    }
+    #network {
+      margin-top: 12px;
+    }
+    #hits small {
+      font-size: 12px;
+    }
+    #hits .row .marked {
+      color: #027956;
+    }
+    #engineButton {
+      min-width: 0;
+    }
+    @media (max-width: 760px) {
+      .tools {
+        min-height: 42px;
+        padding: 3px 0;
+      }
+      .tools #watch {
+        flex-basis: 0;
+        order: 0;
+      }
+      .actions {
+        margin: 0;
+      }
+      #network {
+        max-height: 155px;
+        margin-top: 0;
+      }
+      .heading {
+        flex-direction: row;
+        align-items: center;
+        min-height: 26px;
+        margin-bottom: 5px;
+      }
+      #overview {
+        margin-bottom: 0;
+      }
+      .grid {
+        margin: 8px 0;
+      }
+      .grid .impact {
+        margin-top: 0;
+      }
+      #hits {
+        min-height: 0;
+      }
+    }
   </style>
   <header>
     <nav>
@@ -1315,19 +1829,6 @@
       </button>
     </nav>
     <div class="tools">
-      <form>
-        <svg viewBox="0 0 24 24">
-          <circle cx="10" cy="10" r="7" />
-          <path d="m15 15 6 6" /></svg
-        ><input
-          id="query"
-          list="queries"
-          autocomplete="off"
-          type="search"
-          aria-label="Search query"
-          placeholder="Search your catalog"
-        /><button>Search</button>
-      </form>
       <datalist id="queries"></datalist>
       <div id="watch" aria-label="Related searches"></div>
       <div class="actions">
@@ -1349,6 +1850,7 @@
       </div>
     </div>
   </header>
+  <div id="tasks"></div>
   <main>
     <article>
       <div class="heading">
@@ -1360,37 +1862,78 @@
         </h1>
         <div id="status" role="status">Loading…</div>
       </div>
-      <div class="overview" id="overview" hidden>
-        <button id="home"><strong id="size"></strong> Products</button>
-        <button id="queue"><strong id="pending"></strong> Needs review</button>
-        <button id="drafts"><strong id="edits"></strong> Draft queries</button>
-      </div>
-      <div id="releaseBar" hidden>
-        <span id="scope"></span><button id="logs">Search logs</button
-        ><button id="evaluate" class="primary">Evaluate &amp; export →</button>
+      <div class="topline">
+        <div class="overview" id="overview" hidden>
+          <button id="home"><strong id="size"></strong> Products</button>
+          <button id="queue">
+            <strong id="pending"></strong> Needs review
+          </button>
+          <button id="drafts">
+            <strong id="edits"></strong> Draft queries
+          </button>
+        </div>
+        <div id="releaseBar" hidden>
+          <span id="scope"></span><button id="logs">Search logs</button
+          ><button id="evaluate" class="primary">
+            Evaluate &amp; export →
+          </button>
+        </div>
       </div>
       <div class="grid">
-        <section>
-          <h2>
-            <svg viewBox="0 0 24 24">
-              <path d="m5 15 12-12 4 4L9 19l-6 2zM14 6l4 4M5 15l4 4" /></svg
-            ><span id="count">Items</span
-            ><button id="add" hidden>＋ Add data</button>
-          </h2>
-          <p id="guide">Drag to reorder or click a rank to move directly.</p>
-          <div id="ranktools">
-            <input
-              id="find"
-              type="search"
-              aria-label="Find within results"
-              placeholder="Find a title or ID…"
-            /><button id="nextMatch">Find ↓</button
-            ><button id="compare">Original</button>
+        <aside>
+          <div class="flowHead">
+            <h2 id="flowHeading">Ranking flow</h2>
+            <select aria-label="Visualization" id="viewMode" hidden>
+              <option value="ranking">Ranking flow</option>
+              <option value="weights">Weight preview</option>
+            </select>
           </div>
+          <canvas
+            id="network"
+            width="1000"
+            height="768"
+            role="img"
+            aria-label="Original ranks connected to the current top results"
+          ></canvas>
+          <small id="flowNote"></small>
+        </aside>
+        <section class="results">
+          <form>
+            <svg viewBox="0 0 24 24">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" /></svg
+            ><input
+              disabled
+              id="query"
+              list="queries"
+              autocomplete="off"
+              type="search"
+              aria-label="Search query"
+              placeholder="Search your catalog"
+            /><button disabled>Search</button>
+          </form>
+          <div class="sectionHead">
+            <h2>
+              <svg viewBox="0 0 24 24">
+                <path d="m5 15 12-12 4 4L9 19l-6 2zM14 6l4 4M5 15l4 4" /></svg
+              ><span id="count">Items</span
+              ><button id="add" hidden>＋ Add data</button>
+            </h2>
+            <div id="ranktools">
+              <input
+                id="find"
+                type="search"
+                aria-label="Find within results"
+                placeholder="Find a title or ID…"
+              /><button id="nextMatch">Find ↓</button
+              ><button id="compare">Original</button>
+            </div>
+          </div>
+          <p id="guide">Drag to reorder or click a rank to move directly.</p>
           <div id="hits"></div>
           <div id="matchNote" role="status"></div>
         </section>
-        <section>
+        <section class="impact">
           <h2>
             <svg viewBox="0 0 24 24">
               <rect x="3" y="4" width="18" height="17" rx="3" />
@@ -1476,15 +2019,29 @@
       >Model folder<select id="savedModel"></select
     ></label>
     <label id="encFields" hidden
-      >Encoder · model ID or folder in encoders/<input
+      >Query encoder
+      <select id="encoderPreset"></select>
+      <input
         id="encoder"
-        value="sentence-transformers/all-MiniLM-L6-v2"
-    /></label>
+        aria-label="Custom query encoder"
+        placeholder="owner/model or local encoder folder"
+        hidden
+      />
+    </label>
     <label id="docFields" hidden
-      >Document encoder<input
+      >Document encoder
+      <select id="docEncoderPreset"></select>
+      <input
         id="docEncoder"
-        value="sentence-transformers/all-MiniLM-L6-v2"
-    /></label>
+        aria-label="Custom document encoder"
+        placeholder="owner/model or local encoder folder"
+        hidden
+      />
+    </label>
+    <label
+      >Server device · neural models
+      <select id="device"></select>
+    </label>
     <p id="engineHint"></p>
     <p>
       Switching saves the current workspace when a save path is set. Edits stay
@@ -1626,6 +2183,8 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
       const b = make("button", name);
       b.onclick = () => {
         $("query").value = q;
+        $("query").disabled = false;
+        document.querySelector("form button").disabled = false;
         send("search");
       };
       b.setAttribute("aria-current", String(q === state.query));
@@ -1899,6 +2458,7 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         if (id === modelGeneration && state === d) displayModel(d, result);
       };
       const failed = (e) => deliver({ phase: "error", message: String(e) });
+      const started = performance.now();
       timer = setTimeout(async () => {
         try {
           // The portable HTML build injects a local ONNX worker.
@@ -1912,6 +2472,17 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
               query: d.query,
               version: d.version,
             });
+            if (id !== modelGeneration || state !== d) return;
+            if (result.phase === "loading") {
+              const box = $("ceNote");
+              box.innerHTML =
+                '<progress aria-label="Preview progress"></progress><small></small>';
+              meter(
+                box,
+                result.progress || { stage: "Scoring related searches" },
+                (performance.now() - started) / 1000,
+              );
+            }
             if (result.phase !== "loading") {
               deliver(result);
               break;
@@ -1934,8 +2505,7 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         ? "Review log (" + d.logCount + ")"
         : "Search logs";
       $("engineButton").hidden = !d.engines;
-      if (d.engines)
-        $("engineButton").textContent = "Model · " + d.engines.label + " ▾";
+      if (d.engines) $("engineButton").textContent = d.engines.label + " ▾";
       $("importMode").hidden = !d.engines;
 
       if (action !== "compare") original = false;
@@ -1975,6 +2545,8 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         pane = $("hits"),
         scroll = pane.scrollTop;
       $("query").value = q;
+      $("query").disabled = false;
+      document.querySelector("form button").disabled = false;
       $("title").textContent = q || "Product catalog";
       $("count").textContent =
         (q ? "Results" : "Catalog") +
@@ -2028,6 +2600,7 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
           $("guide").append(risk);
         }
       }
+      drawFlow(d, action);
       const previous = pane.children.length;
       pane.replaceChildren();
       let loaded = 0;
@@ -2116,7 +2689,15 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
               }
             };
           }
-          row.append(number, info);
+          row.dataset.key = id;
+          row.style.setProperty("--accent", swatch(orig));
+          const bar = make("i");
+          bar.className = "meter";
+          bar.style.setProperty("--value", 100 * size(i + 1) + "%");
+          bar.title = "Rank " + (i + 1);
+
+          info.append(bar);
+          row.append(number, tile(label), info);
           list.append(row);
         });
         pane.append(list);
@@ -2391,6 +2972,9 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
           row.remove();
           pane.insertBefore(row, pane.children[dest] || null);
           d.to = dest;
+          const preview = state.hits.slice();
+          preview.splice(dest, 0, preview.splice(i, 1)[0]);
+          graph(preview);
           visible.forEach((r, k) => {
             r.getAnimations().forEach((a) => a.cancel());
             const dy = before[k] - r.getBoundingClientRect().top;
@@ -2552,19 +3136,21 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
       $("engineHint").textContent = saved
         ? "Choose a trusted save_pretrained folder containing model.json and its index. Saved models use their own products. Folders under models/ are listed automatically."
         : registered
-          ? "Local example in connections.py. LangChain and LlamaIndex wrap catalog BM25. Custom provider uses token overlap."
+          ? "Registered providers manage their own retrieval device."
           : needs
             ? "The first run may download weights and index all products. Two towers must have matching dimensions."
             : k === "elasticsearch"
               ? "Uses SEARCHFIX_ES_URL and SEARCHFIX_ES_INDEX. Product IDs must match the existing index."
               : ["provider", "langchain", "llamaindex"].includes(k)
-                ? "Register this adapter in connections.py before use."
-                : "Uses the current catalog. Cross-Encoder previews run separately.";
+                ? "Register this adapter in Python before use."
+                : "Uses the current catalog. Lexical search runs on CPU.";
       $("loadNote").textContent = "";
     }
     $("engineButton").onclick = () => {
       const e = state.engines;
-      $("activeModel").textContent = "Current · " + e.label;
+      $("activeModel").textContent = ["Current", e.label, e.settings.encoder]
+        .filter(Boolean)
+        .join(" · ");
       $("engine").replaceChildren(
         ...Object.entries(e.options).map(([k, v]) => new Option(v, k)),
       );
@@ -2573,12 +3159,42 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         ...e.saved.map((k) => new Option(k.slice(6), k)),
       );
       $("engine").value = e.options[e.active] ? e.active : "catalog";
+      const names = Object.entries(e.devices);
+      $("device").replaceChildren(
+        new Option("Auto · " + names[0][1], "auto"),
+        ...names.map(([id, name]) => new Option(name, id)),
+      );
+      $("device").value = e.settings.device || "auto";
+      for (const id of ["encoder", "docEncoder"]) {
+        const select = $(id + "Preset");
+        const presets = [
+          "sentence-transformers/all-MiniLM-L6-v2",
+          "sentence-transformers/all-mpnet-base-v2",
+          "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+          "google-bert/bert-base-uncased",
+          ...e.encoders,
+        ];
+        const ref =
+          e.settings[id === "encoder" ? "encoder" : "document"] || presets[0];
+        select.replaceChildren(
+          ...presets.map((v) => new Option(v, v)),
+          new Option("Custom model…", ""),
+        );
+        select.value = presets.includes(ref) ? ref : "";
+        $(id).value = select.value ? "" : ref;
+        select.onchange = () => ($(id).hidden = Boolean(select.value));
+        select.onchange();
+      }
       $("sourceType").value = "base";
+      if (e.saved.includes(e.active)) $("savedModel").value = e.active;
       configure();
       $("chooser").showModal();
     };
     for (const k of ["sourceType", "engine", "savedModel"])
       $(k).onchange = configure;
+    $("chooser").oncancel = (e) => {
+      if (busy) e.preventDefault();
+    };
     $("cancelModel").onclick = () => $("chooser").close();
     $("useModel").onclick = async () => {
       const engine =
@@ -2588,17 +3204,30 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
       const settings = $("encFields").hidden
         ? {}
         : {
-            encoder: $("encoder").value.trim(),
-            document: $("docFields").hidden ? "" : $("docEncoder").value.trim(),
+            encoder: $("encoderPreset").value || $("encoder").value.trim(),
+            document: $("docFields").hidden
+              ? ""
+              : $("docEncoderPreset").value || $("docEncoder").value.trim(),
           };
+      settings.device = $("device").value;
       $("loadNote").textContent =
-        engine === "browse"
-          ? "Choose a folder in the system window…"
-          : "Loading model and catalog…";
+        engine === "browse" ? "Choose a folder in the system window…" : "";
+      const inputs = $("chooser").querySelectorAll("input,select");
+      inputs.forEach((el) => (el.disabled = true));
       $("useModel").disabled = $("cancelModel").disabled = true;
       if (await send("switch", { engine, settings })) $("chooser").close();
       else $("loadNote").textContent = $("status").textContent;
+      inputs.forEach((el) => (el.disabled = false));
       $("useModel").disabled = $("cancelModel").disabled = false;
+    };
+    $("file").onchange = () => {
+      const file = $("file").files[0];
+      if (!file) return;
+      const ext = file.name.split(".").pop().toUpperCase();
+      if (["JSON", "CSV", "TXT"].includes(ext)) {
+        $("format").value = ext;
+        $("format").onchange();
+      }
     };
     $("add").onclick = () => {
       $("warning").textContent = "";
@@ -2855,18 +3484,283 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
           $("exportModel").hidden = $("reportBody").hidden = true;
         },
       );
+    const palette = ["#9274ed", "#f89553", "#00b87b"];
+    let measurement,
+      graphFrame,
+      positions = new Map();
+    const swatch = (rank) => palette[(rank - 1) % 3];
+    const size = (rank) => 1 / Math.sqrt(rank);
+
+    function tile(label) {
+      const icon = make("i");
+      icon.className = "tile";
+      const shapes = /sneaker|shoe|trainer/i.test(label)
+        ? '<path d="M3 8v9h18v-3l-7-2-5-6-2 3zM3 15h18M11 9l-2 2m4 0-2 2"/>'
+        : /phone|screen|case/i.test(label)
+          ? '<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/>'
+          : '<path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7 5l9 5"/>';
+      icon.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + shapes + "</svg>";
+      return icon;
+    }
+
+    function graph(rows, animate = true) {
+      cancelAnimationFrame(graphFrame);
+      const canvas = $("network"),
+        ctx = canvas.getContext("2d");
+      const items = rows.slice(0, 3);
+      const points = items.map(([id, , rank], i) => ({
+        id,
+        rank,
+        color: swatch(rank),
+        start: positions.get(id) ?? i,
+        end: i,
+      }));
+      const start = performance.now();
+      const weights = original ? null : measurement;
+      function paint(now) {
+        const t = !animate || !duration ? 1 : Math.min(1, (now - start) / 410);
+        const u = t * t * (3 - 2 * t);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.scale(2, 2);
+        const layers = [3, 5, 6, 5, items.length || 3].map((count, i) =>
+          Array.from({ length: count }, (_, j) => {
+            const item = i === 4 && points[j];
+            let y = 192 + (j - (count - 1) / 2) * [77, 67, 62, 67, 102][i];
+            if (item) {
+              const pos = item.start + (item.end - item.start) * u;
+              positions.set(item.id, pos);
+              y = 192 + (pos - (count - 1) / 2) * 102;
+            }
+            return { x: 34 + i * 108, y, r: 10, color: "#afc9c1" };
+          }),
+        );
+        const link = (a, b, c, w) => {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = c;
+          ctx.lineWidth = w;
+          ctx.stroke();
+        };
+        for (let i = 0; i < 4; i++)
+          for (const a of layers[i])
+            for (const b of layers[i + 1])
+              if (Math.abs(a.y - b.y) < 160) link(a, b, "#cbded7", 1.2);
+        // Each path maps the original rank to the live top three.
+        points.forEach((item, j) => {
+          const src = Math.min(2, item.rank - 1);
+          const path = [
+            src,
+            2 * src,
+            Math.round((src + j) * 1.25),
+            2 * j,
+            j,
+          ].map((k, i) => layers[i][k]);
+          path.forEach((node, i) => {
+            if (weights && i < 4) return;
+            node.color = item.color;
+            node.r = i === 4 ? 10 + 9 * size(j + 1) : 11;
+            if (i) link(path[i - 1], node, item.color, 2 + size(j + 1));
+          });
+        });
+        if (weights) {
+          const max = Math.max(1e-12, ...weights.edges.flat().map(Math.abs));
+          for (const [j, group] of weights.edges.entries())
+            group.forEach((v, k) => {
+              const intensity = Math.sqrt(Math.abs(v) / max) * u;
+              if (intensity < 0.02) return;
+              ctx.globalAlpha = intensity;
+              link(
+                layers[2][j],
+                layers[3][k],
+                v > 0 ? palette[2] : palette[1],
+                1 + 4 * intensity,
+              );
+            });
+          ctx.globalAlpha = 1;
+          [weights.inputs, weights.outputs].forEach((vals, i) => {
+            const peak = Math.max(1e-9, ...vals);
+            vals.forEach((v, j) => {
+              const node = layers[2 + i][j],
+                diff = i ? v - weights.baseline[j] : 0;
+              node.r = 7 + 10 * Math.sqrt((v - (1 - u) * diff) / peak);
+              node.color =
+                diff === 0 ? palette[0] : diff > 0 ? palette[2] : palette[1];
+            });
+          });
+        }
+        for (const column of layers)
+          for (const { x, y, r, color } of column) {
+            for (const [radius, fill] of [
+              [r + 6, color + "29"],
+              [r + 3, "#fff"],
+              [r, color],
+            ]) {
+              ctx.beginPath();
+              ctx.arc(x, y, radius, 0, 2 * Math.PI);
+              ctx.fillStyle = fill;
+              ctx.fill();
+            }
+          }
+        ctx.restore();
+        if (t < 1) graphFrame = requestAnimationFrame(paint);
+      }
+      graphFrame = requestAnimationFrame(paint);
+    }
+
+    function drawFlow(d, action) {
+      measurement = null;
+      if (action === "switch" || (!positions.size && !d.query))
+        $("viewMode").value = d.weights ? "weights" : "ranking";
+      $("flowHeading").textContent = "Ranking flow";
+      document.querySelectorAll(".readout").forEach((el) => el.remove());
+      $("hits")
+        .querySelectorAll(".meter")
+        .forEach((bar, i) => {
+          bar.style.setProperty("--value", 100 * size(i + 1) + "%");
+          bar.title = "Rank " + (i + 1);
+        });
+      if (["search", "add", "switch"].includes(action)) positions.clear();
+      $("viewMode").hidden = !d.weights || !d.query || original;
+      $("flowNote").textContent = d.hits.length
+        ? "Original rank → current top " +
+          Math.min(3, d.hits.length) +
+          " · Bars show rank"
+        : "Search to see the ranking";
+      graph(displayHits(d));
+      if (!$("viewMode").hidden && $("viewMode").value === "weights")
+        previewWeights(d);
+    }
+    $("viewMode").onchange = () => drawFlow(state, "view");
+    let sequence = 0;
+    async function previewWeights(d) {
+      const ticket = ++sequence;
+      const current = () =>
+        state === d &&
+        ticket === sequence &&
+        !original &&
+        $("viewMode").value === "weights";
+      $("flowNote").textContent = "Measuring query encoder…";
+      try {
+        const result = await request({
+          action: "weights",
+          query: d.query,
+          version: d.version,
+        });
+        if (!current()) return;
+        measurement = result;
+        $("flowHeading").textContent = "Query encoder";
+        graph(d.hits);
+        $("flowNote").textContent = result.changed
+          ? "Last FFN · Green + / orange − · Preview only, not exported"
+          : "Last FFN · Drag a result to preview a weight update";
+        const maximum = Math.max(
+          1e-9,
+          ...Object.values(result.scores).flat().map(Math.abs),
+        );
+        for (const row of $("hits").children) {
+          const scores = result.scores[row.dataset.key];
+          const meter = row.querySelector(".meter");
+          if (!scores || !meter) continue;
+          meter.style.setProperty(
+            "--value",
+            (100 * Math.abs(scores[1])) / maximum + "%",
+          );
+          meter.title =
+            "Model score · " + scores.map((v) => v.toFixed(4)).join(" → ");
+          const readout = make("small", meter.title);
+          readout.className = "readout";
+          meter.after(readout);
+        }
+      } catch (e) {
+        if (current())
+          $("flowNote").textContent = "Showing ranks · " + e.message;
+      }
+    }
+
+    function meter(container, event, seconds) {
+      const bar = container.querySelector("progress");
+      let text = event.stage + " · " + Math.floor(seconds) + "s elapsed";
+      if (event.total) {
+        bar.max = event.total;
+        bar.value = event.done;
+        text +=
+          " · " +
+          event.done.toLocaleString() +
+          " / " +
+          event.total.toLocaleString();
+        text += " · " + Math.floor((100 * event.done) / event.total) + "%";
+        if (event.eta != null && event.done < event.total)
+          text += " · ~" + Math.max(1, Math.ceil(event.eta)) + "s left";
+      } else bar.removeAttribute("value");
+      container.querySelector("small").textContent = text;
+    }
     async function request(payload) {
-      const res = await fetch("/edit", {
-        method: "POST",
-        headers: {
-          "X-Studio": location.hash.slice(1),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-      const d = await res.json();
-      if (!res.ok) throw Error(d.error);
-      return d;
+      const poll = payload.action === "impact";
+      const start = performance.now();
+      let data = { stage: "Connecting" },
+        last = start;
+      const progress = make("div");
+      progress.className = "progress";
+      progress.innerHTML =
+        '<progress aria-label="Task progress"></progress><small></small>';
+      const update = () => {
+        const now = performance.now();
+        if (now - start < 160 || poll) return;
+        if (!progress.isConnected) {
+          const dialog = document.querySelector("dialog[open]");
+          (dialog || $("tasks")).prepend(progress);
+        }
+        meter(
+          progress,
+          {
+            ...data,
+            eta: data.eta == null ? null : data.eta - (now - last) / 1000,
+          },
+          (now - start) / 1000,
+        );
+      };
+      const clock = setInterval(update, 220);
+      try {
+        const res = await fetch("/edit", {
+          method: "POST",
+          headers: {
+            "X-Studio": location.hash.slice(1),
+            "Content-Type": "application/json",
+            Accept: poll ? "application/json" : "application/x-ndjson",
+          },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok || !res.headers.get("Content-Type")?.includes("ndjson")) {
+          const result = await res.json();
+          if (!res.ok) throw Error(result.error);
+          return result;
+        }
+        const reader = res.body
+          .pipeThrough(new TextDecoderStream())
+          .getReader();
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) throw Error("Connection closed before the task finished.");
+          const lines = (buffer + value).split("\n");
+          buffer = lines.pop();
+          for (const line of lines) {
+            if (!line) continue;
+            const event = JSON.parse(line);
+            if ("error" in event) throw Error(event.error);
+            if ("result" in event) return event.result;
+            data = event;
+            last = performance.now();
+            update();
+          }
+        }
+      } finally {
+        clearInterval(clock);
+        progress.remove();
+      }
     }
     async function send(action, extra = {}) {
       if (busy || drag || (!state && action !== "search")) return false;
@@ -2904,6 +3798,8 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         return true;
       } catch (e) {
         if (state) render(state, "cancel");
+        $("query").disabled = false;
+        document.querySelector("form button").disabled = false;
         $("status").className = "error";
         $("status").textContent = $("warning").textContent = e.message;
         return false;

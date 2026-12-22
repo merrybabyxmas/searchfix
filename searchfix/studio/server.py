@@ -13,6 +13,9 @@ from searchfix.assets import resource
 from searchfix.fix.history import write_json
 from searchfix.update_model.bm25 import words
 
+from .runtime import Progress, progress, reporter
+from .visual import inspect_weights, projection
+
 
 class Catalog:
     """Local editable demo catalog. Never writes to an external search service."""
@@ -193,6 +196,9 @@ def server(app, path=None, *, pair_encoder=None, models=None):
         if action != "search":
             if not version or data.get("version") != version or query != current:
                 raise ValueError("Refresh the results before editing")
+            if action == "weights" and query:
+                provider = getattr(catalog, "provider", app._fetch)
+                return inspect_weights(provider, query, app.rules)
             if action == "prioritize" and log:
                 # Use a separate job so ranking the queue cannot replace the visible forecast.
                 ranked = priorities(log, app, catalog)
@@ -203,7 +209,7 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 ):
                     if impact.job:
                         impact.job.result()
-                    worker = LiveImpact(impact.encoder)
+                    worker = LiveImpact(impact.encoder, impact.device)
                     try:
                         worker.cache = impact.cache
                         worker._schedule(
@@ -316,7 +322,11 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 if impact:
                     impact.close()
                 enc = getattr(catalog, "studio_encoder", None) or pair_encoder
-                impact = LiveImpact(enc) if enc is not None else None
+                impact = (
+                    LiveImpact(enc, selector.settings.get("device", "auto"))
+                    if enc is not None
+                    else None
+                )
                 query = ""
                 seen, log, queue = {}, {}, []
                 data.update(recent=[], probe="")
@@ -383,7 +393,8 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 for i, d in enumerate(docs)
             ]
         watched = list(app.watch)
-        meta = {}
+        provider = getattr(catalog, "provider", app._fetch)
+        meta = dict(weights=projection(provider) is not None)
         if catalog:
             if query:
                 seen[query] = None
@@ -401,7 +412,7 @@ def server(app, path=None, *, pair_encoder=None, models=None):
             )
             if probe:
                 seen[probe] = None
-            meta = dict(
+            meta.update(
                 active=queue,
                 logCount=len(log),
                 probe=probe,
@@ -498,6 +509,37 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 return self.reply(page, "text/html")
             self.send_error(404)
 
+        def stream(self, data):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+
+            def emit(record):
+                try:
+                    self.wfile.write((json.dumps(record) + "\n").encode())
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            token = reporter.set(Progress(emit))
+            try:
+                stage = {
+                    "switch": "Opening model",
+                    "search": "Searching" if data.get("query") else "Loading catalog",
+                    "add": "Indexing products",
+                    "evaluate": "Evaluating draft",
+                    "export": "Saving model",
+                    "prioritize": "Scoring queries",
+                }
+                progress(stage.get(data.get("action"), "Working"))
+                emit(dict(result=handle(data)))
+            except Exception as exc:
+                emit(dict(error=str(exc)))
+            finally:
+                reporter.reset(token)
+
         def do_POST(self):
             if (
                 self.path != "/edit"
@@ -510,7 +552,10 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 n = int(self.headers.get("Content-Length", "0"))
                 if not 0 < n <= 16 * 1024 * 1024:
                     raise ValueError("Invalid request size")
-                self.reply(json.dumps(handle(json.loads(self.rfile.read(n)))).encode())
+                data = json.loads(self.rfile.read(n))
+                if self.headers.get("Accept") == "application/x-ndjson":
+                    return self.stream(data)
+                self.reply(json.dumps(handle(data)).encode())
             except Exception as exc:
                 self.reply(json.dumps(dict(error=str(exc))).encode(), status=400)
 

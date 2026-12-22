@@ -11,10 +11,13 @@ from searchfix.update_model.ranking import PairEncoder
 from searchfix.update_model.selective import fit_axes
 
 from .release import StudioModel, permutation
+from .runtime import Progress, progress, reporter, resolve_device
 
 
 class LiveImpact:
-    def __init__(self, encoder):
+    def __init__(self, encoder, device="auto"):
+        self.device = device
+        self.progress = None
         self.encoder = encoder
         self.pool = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="studio-preview"
@@ -68,6 +71,7 @@ class LiveImpact:
 
     def _schedule(self, app, catalog, query, watched, issues, audit=False):
         self.serial += 1
+        self.progress = None
         if self.job:
             self.job.cancel()
             self.job = None
@@ -79,8 +83,6 @@ class LiveImpact:
                 grouped.setdefault(r.query, []).append((r.prefer, r.over))
         status = dict(count=len(grouped), phase="idle")
         if not grouped or not query or self.encoder is None:
-            if not query and isinstance(self.encoder, str):
-                self.job = self.pool.submit(self.warmup)
             return status
         docs = catalog.documents
         lookup = {d["id"]: i for i, d in enumerate(docs)}
@@ -106,7 +108,9 @@ class LiveImpact:
                             queries[phrase] = None
                 if len(queries) > 5:
                     break
-        for q in queries:
+        for n, q in enumerate(queries):
+            if audit and n % 10 == 0:
+                progress("Retrieving candidates", n, len(queries))
             if not q or q in protected:
                 continue
             ids = catalog.lookup(q)[:10]
@@ -116,7 +120,14 @@ class LiveImpact:
             if not audit and len(targets) == 5:
                 break
         self.job = self.pool.submit(
-            self.predict, self.serial, examples, controls, sizes, gaps, targets
+            self.predict,
+            self.serial,
+            examples,
+            controls,
+            sizes,
+            gaps,
+            targets,
+            reporter.get() if audit else None,
         )
         return dict(status, phase="loading")
 
@@ -124,7 +135,7 @@ class LiveImpact:
         if self.job is None:
             return dict(phase="idle")
         if not self.job.done():
-            return dict(phase="loading")
+            return dict(phase="loading", progress=self.progress)
         try:
             return self.job.result()
         except Exception as exc:
@@ -146,7 +157,7 @@ class LiveImpact:
 
     def warmup(self):
         if isinstance(self.encoder, str):
-            self.encoder = PairEncoder(self.encoder)
+            self.encoder = PairEncoder(self.encoder, device=resolve_device(self.device))
 
     def context(self, titles):
         from searchfix.update_model import towers
@@ -167,7 +178,9 @@ class LiveImpact:
             self.context_cache.popitem(last=False)
         return result
 
-    def predict(self, serial, examples, controls, sizes, gaps, targets):
+    def predict(
+        self, serial, examples, controls, sizes, gaps, targets, notify_audit=None
+    ):
         start = perf_counter()
         self.warmup()
 
@@ -177,6 +190,17 @@ class LiveImpact:
         axes = fit_axes(encode, examples, controls, sizes, gaps, preview=True)
         rows = []
         self.axes = axes
+
+        def notify(event):
+            if serial == self.serial:
+                self.progress = event
+                if notify_audit and (
+                    event["done"] % 10 == 0 or event["done"] == event["total"]
+                ):
+                    notify_audit(event["stage"], event["done"], event["total"])
+
+        track = Progress(notify)
+        track("Checking related searches", 0, len(targets))
         for q, titles, scores, ids in targets:
             if serial != self.serial:
                 raise RuntimeError("Superseded preview")
@@ -201,6 +225,7 @@ class LiveImpact:
                     disagreement=disagreement,
                 )
             )
+            track("Checking related searches", len(rows), len(targets))
         return dict(
             phase="ready",
             abstain=not axes.any(),

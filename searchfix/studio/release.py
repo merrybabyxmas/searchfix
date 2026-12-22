@@ -13,6 +13,8 @@ from searchfix.fix.rules import Rule, arrange, validate
 from searchfix.update_model import bundle, selective, towers
 from searchfix.update_model.ranking import PairEncoder
 
+from .runtime import progress
+
 FORMAT = "searchfix/studio-1"
 
 
@@ -109,8 +111,11 @@ class StudioModel:
                         self.encoder.context_encoder, root / "context_encoder"
                     )
             write_json(root / "model.json", data)
+            progress("Reloading saved model")
             restored = bundle.load(root)
-            for q, ids in expected.items():
+            for n, (q, ids) in enumerate(expected.items()):
+                if n % 10 == 0:
+                    progress("Verifying rankings", n, len(expected))
                 if [d["id"] for d in restored(q)[:10]] != ids:
                     raise ValueError(
                         f"Reloaded top ten differ for {q!r}. No model published."

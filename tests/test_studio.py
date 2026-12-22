@@ -599,3 +599,125 @@ def test_studio_transfer_roundtrip(tmp_path):
                 )
     finally:
         worker.close()
+
+
+def test_runtime_device_selection_and_progress(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from searchfix.studio import runtime
+
+    cuda = SimpleNamespace(
+        is_available=lambda: True,
+        device_count=lambda: 2,
+        get_device_name=lambda i: f"Test {i}",
+    )
+    mps = SimpleNamespace(is_available=lambda: True)
+    monkeypatch.setitem(
+        sys.modules,
+        "torch",
+        SimpleNamespace(cuda=cuda, backends=SimpleNamespace(mps=mps)),
+    )
+    runtime.devices.cache_clear()
+    try:
+        assert runtime.resolve_device("auto") == "cuda:0"
+        assert runtime.resolve_device("cuda:1") == "cuda:1"
+        assert runtime.resolve_device("cpu") == "cpu"
+        with pytest.raises(ValueError, match="unavailable"):
+            runtime.resolve_device("cuda:2")
+        cuda.is_available = lambda: False
+        runtime.devices.cache_clear()
+        assert runtime.resolve_device("auto") == "mps"
+        mps.is_available = lambda: False
+        runtime.devices.cache_clear()
+        assert runtime.resolve_device("auto") == "cpu"
+    finally:
+        runtime.devices.cache_clear()
+    ticks = iter([1, 3, 4])
+    monkeypatch.setattr(runtime, "monotonic", lambda: next(ticks))
+    events = []
+    report = runtime.Progress(events.append)
+    report("Index", 0, 100)
+    report("Index", 25, 100)
+    report("Verify")
+    assert [r["eta"] for r in events] == [None, 6, None]
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("width", [1280, 390])
+def test_studio_device_progress_and_flow(page, width, tmp_path, monkeypatch):
+    from time import sleep
+
+    from searchfix.studio import models
+    from searchfix.studio.runtime import progress
+    from searchfix.studio.server import Catalog, server
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "encoders" / "my-local").mkdir(parents=True)
+    app = SearchFix.from_pretrained(Catalog(load_products()))
+    settings = []
+
+    def load(name, docs, options):
+        settings.append(options)
+        progress("Encoding products", 0, 14)
+        sleep(0.1)
+        progress("Encoding products", 7, 14)
+        sleep(0.65)
+        return SearchFix.from_pretrained(Catalog(docs))
+
+    monkeypatch.setattr(models, "local", load)
+    with running(server(app, tmp_path / "shop.json")) as url:
+        page.goto(url)
+        page.wait_for_selector("#hits .row")
+        assert page.is_visible("#network")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.click("#engineButton")
+        page.select_option("#engine", "two_tower")
+        page.select_option("#device", "cpu")
+        page.select_option("#encoderPreset", "my-local")
+        page.select_option("#docEncoderPreset", "")
+        page.fill("#docEncoder", "owner/other")
+        page.click("#useModel")
+        page.locator("#chooser .progress small", has_text="7 / 14").wait_for()
+        page.locator("#chooser").wait_for(state="hidden")
+        assert settings == [
+            dict(device="cpu", encoder="my-local", document="owner/other")
+        ]
+        assert page.locator(".progress").count() == 0
+
+
+@pytest.mark.torch
+def test_bert_weight_preview_isolated(tmp_path, monkeypatch):
+    import torch
+    from transformers import BertConfig, BertModel, BertTokenizerFast
+
+    from searchfix.studio.models import local
+    from searchfix.studio.visual import inspect_weights
+
+    monkeypatch.chdir(tmp_path)
+    root = Path("encoders/small")
+    root.mkdir(parents=True)
+    vocab = root / "vocab.txt"
+    vocab.write_text(
+        "[PAD]\n[UNK]\n[CLS]\n[SEP]\n[MASK]\napple\nphone\ncase\niphone\n11\npro\nmax\nquad\nlock\nfor\n"
+    )
+    BertTokenizerFast(vocab_file=str(vocab)).save_pretrained(root)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(5)
+        BertModel(
+            BertConfig(
+                vocab_size=15,
+                hidden_size=24,
+                intermediate_size=32,
+                num_hidden_layers=1,
+                num_attention_heads=2,
+            )
+        ).save_pretrained(root)
+    app = local("bert", load_products()[:3], dict(encoder="small", device="cpu"))
+    before = app(SHOP_QUERY)
+    app.move(before, rank=2, to=1)
+    original = app._fetch.get_scores(SHOP_QUERY)
+    report = inspect_weights(app._fetch, SHOP_QUERY, app.rules)
+    assert report["changed"] and any(any(row) for row in report["edges"])
+    assert report["scores"][before.ids[1]][1] > report["scores"][before.ids[0]][1]
+    assert (original == app._fetch.get_scores(SHOP_QUERY)).all()

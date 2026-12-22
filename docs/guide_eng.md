@@ -43,6 +43,10 @@ python -m pip install -e ".[demo,encoder]"
 python -m searchfix.studio
 ```
 
+**Ranking flow** links original positions to the top three results as you drag. The bars show rank. With a supported BERT query tower, **Weight preview** runs the current query's comparisons on a copy. The middle connections show grouped changes in the last feed-forward layer. The cards keep your draft order and show before/after model scores. This preview does not change the base model or export its weights.
+
+Choose **Server device** in the model menu. **Auto** uses the first visible CUDA GPU, then Apple MPS, then CPU. The setting applies to Studio-managed neural encoders. BM25 and TF-IDF use CPU. Registered providers control their own placement. The progress bar estimates time remaining from completed batches. Downloads without a known size show elapsed time.
+
 ### Review a ranking
 
 The sample contains 5,000 titles from [Amazon ESCI via Metarank](https://huggingface.co/datasets/metarank/esci). **Needs review** uses sample judgments. Choose a query or search **iphone 11 pro max**. Drag the phone above the case or use the arrow keys. Moving products under **All items** changes catalog order only.
@@ -77,7 +81,7 @@ Supported Studio snapshots include Catalog, BM25Okapi, TF-IDF, SentenceTransform
 
 ### Models and products
 
-Open **Model** in the GUI example. **Base model** indexes the current catalog. **Saved SearchFix model** opens a trusted directory produced by `save_pretrained()` with its own products. Keep the whole folder including model.json. To skip the system picker, copy it under models/ and refresh. Switching saves the current workspace if a path is configured. Each engine has separate edits. Save stores workspace history and leaves model weights intact.
+Open the model menu in the top bar. **Base model** indexes the current catalog. **Saved SearchFix model** opens a trusted directory produced by `save_pretrained()` with its own products. Keep the whole folder including model.json. To skip the system picker, copy it under models/ and refresh. Switching saves the current workspace if a path is configured. Each engine has separate edits. Save stores workspace history and leaves model weights intact.
 
 Use **Catalog → Add data** to download templates. Import UTF-8 titles one per line, CSV with an id,title header or JSON such as `[{"id":"p1","title":"Wireless headphones"}]`. Only title is required. Supply unique IDs for stable references, category for display and source_query with grade (e/s/c/i) for review. Replacement requires a workspace with no edit history.
 
