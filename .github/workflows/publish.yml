@@ -2,8 +2,7 @@ name: Build and publish to PyPI
 
 on:
   push:
-    branches: [main]
-    paths: [.github/workflows/publish.yml, pyproject.toml]
+    branches: [main, 'publish/v*']
   release:
     types: [published]
 
@@ -12,6 +11,9 @@ permissions:
 
 jobs:
   build:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -20,17 +22,33 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Check the release tag
-        if: github.event_name == 'release'
+      - name: Check the release version
+        if: github.ref != 'refs/heads/main'
         run: |
           python - <<'PY'
           import os, tomllib
           from pathlib import Path
 
           version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-          if os.environ["GITHUB_REF"] != f"refs/tags/v{version}":
-              raise SystemExit(f"Expected release tag v{version}")
+          prefix = "refs/tags/" if os.environ["GITHUB_EVENT_NAME"] == "release" else "refs/heads/publish/"
+          expected = f"{prefix}v{version}"
+          if os.environ["GITHUB_REF"] != expected:
+              raise SystemExit(f"Expected {expected}")
           PY
+      - name: Require verified main commit for branch publication
+        if: startsWith(github.ref, 'refs/heads/publish/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --branch main --event push --commit "$GITHUB_SHA" --limit 1 \
+            --json conclusion --jq '.[0].conclusion')
+          if [[ "$result" != success ]]; then
+            echo "::error::Verify SearchFix must pass on main before publication"
+            exit 1
+          fi
       - name: Build and check distributions
         run: |
           python -m pip install build twine
@@ -47,7 +65,12 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'release' && github.event.action == 'published' && github.repository == 'merrybabyxmas/searchfix'
+    if: >-
+      github.repository == 'merrybabyxmas/searchfix' &&
+      ((github.event_name == 'release' && github.event.action == 'published') ||
+       (github.event_name == 'push' && github.event.created &&
+        startsWith(github.ref, 'refs/heads/publish/v')))
+    concurrency: searchfix-pypi
     runs-on: ubuntu-latest
     environment:
       name: pypi
