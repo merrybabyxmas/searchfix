@@ -2,7 +2,6 @@
 
 import json
 import re
-import runpy
 from pathlib import Path
 
 import pytest
@@ -214,14 +213,30 @@ class TestWalkthroughs:
             scope["search"]("iphone 11 pro max", revision="HEAD").ids[0] == "4334-e-1"
         )
         assert scope["live"]("iphone 11 pro max").ids[0] == "6579-i-1"
+        assert (
+            main(["test", "edits.json", "--provider", "searchfix.demo:retrieve"]) == 0
+        )
 
-    @pytest.mark.parametrize("choice", ["1", "2", ""])
-    def test_interactive_choices(self, monkeypatch, capsys, choice):
-        script = Path(__file__).resolve().parents[1] / "examples/03_personalization.py"
+    @pytest.mark.parametrize("choice", ["Red", "Blue", "Skip"])
+    def test_notebook_choices(self, choice):
+        from searchfix.demo import load_products, personal_search
 
-        choices = iter(["?", choice, choice, choice])
-        monkeypatch.setattr("builtins.input", lambda _: next(choices))
-        runpy.run_path(str(script), run_name="__main__")
-        lines = capsys.readouterr().out.splitlines()
-        first = next(line for line in lines if line.startswith("Your first result:"))
-        assert ("Red" if choice == "1" else "Blue") in first
+        path = Path(__file__).resolve().parents[1] / "examples/SearchFix_Everyday.ipynb"
+        cells = json.loads(path.read_text(encoding="utf8"))["cells"]
+        [cell] = [
+            c for c in cells if "personal-choice" in c["metadata"].get("tags", [])
+        ]
+        products = load_products()
+        scope = dict(
+            personal_search=personal_search,
+            products=products,
+            gamepad=choice,
+            hat=choice,
+            crayon_choice=choice,
+        )
+        for name in ("controller", "cap", "crayon"):
+            scope[name] = tuple(p["id"] for p in products if p["group"] == name + "s")
+        exec("".join(cell["source"]), scope)
+        user = scope["me"]
+        assert len(user.profile.edits) == (0 if choice == "Skip" else 3)
+        assert ("Red" if choice == "Red" else "Blue") in user("sneakers")[0]["title"]

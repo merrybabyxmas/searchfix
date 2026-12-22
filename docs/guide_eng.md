@@ -12,10 +12,9 @@ For the core package, run `python -m pip install .`. Use `.[demo]` for the examp
 
 ```sh
 python -m pip install ".[demo]"
-python examples/01_fix_search.py
 ```
 
-The script demonstrates ranking and embedding edits separately. It overwrites `edits.json` in the current directory. The snippets below walk through the ranking edit.
+Run the first cell of [Everyday](../examples/SearchFix_Everyday.ipynb) to try ranking edits or [Engines](../examples/SearchFix_Engines.ipynb) to save a model. The snippets below write `edits.json` in the current directory.
 
 The BM25 example indexes short Amazon ESCI titles and returns a case first. Move the phone ahead of it using stable product IDs.
 
@@ -38,7 +37,7 @@ For a visual selection, use the displayed result directly with `search.fix(resul
 
 ```sh
 python -m pip install -e ".[demo,encoder]"
-python examples/02_gui.py
+python -m searchfix.studio
 ```
 
 ### Review a ranking
@@ -69,7 +68,7 @@ Studio shortlists up to 30 unedited queries using impression counts, no engageme
 - The changes list opens individual queries, starting with the largest NDCG losses. Without labels only ranking changes are known. Confirm the warning for losses, missing quality scores or provisional transfer.
 - **Commit** records a revision. **Save** persists the workspace, including drafts. **Discard** drops uncommitted edits. **Undo commit** restores an earlier revision. Start a separate session with `--workspace another.json`.
 - **Export model** includes current draft rules, the local base index and any fitted top-ten reranker. The folder contains product data and feedback. Studio reloads a temporary copy and verifies ordered top-ten IDs for every evaluated query before publishing. Existing folders are never overwritten.
-- Use `SearchFix.from_pretrained("models/shop-v1")` for serving or `python examples/02_gui.py --check models/shop-v1 --query "iphone 11 pro max"`. For another edit cycle open **Model → Saved SearchFix model**. Studio restores the underlying retriever and feedback so the previous adjustment is not applied twice. Export as a new version.
+- Use `SearchFix.from_pretrained("models/shop-v1")` for serving or `python -m searchfix.studio --check models/shop-v1 --query "iphone 11 pro max"`. For another edit cycle open **Model → Saved SearchFix model**. Studio restores the underlying retriever and feedback so the previous adjustment is not applied twice. Export as a new version.
 
 Supported Studio snapshots include Catalog, BM25Okapi, TF-IDF, SentenceTransformer, BERT, Two-Tower, Hybrid and the local FAISS and Qdrant presets. Live Elasticsearch, framework and callback connections require a separate portable index. Studio exports retain explicit rules and a top-ten ranking layer. The Python weight-update API below has different semantics.
 
@@ -221,11 +220,7 @@ Use a new or empty folder. `save_pretrained()` can also compile directly from th
 
 ## Personalization
 
-The [terminal example](../examples/03_personalization.py) starts with an empty profile. Pick 1 or 2 from each pair of controllers, caps and crayons, or press Enter to skip. Inspect the resulting sneaker ranking. Choices stay in memory for this run only.
-
-```sh
-python examples/03_personalization.py
-```
+In [Everyday](../examples/SearchFix_Everyday.ipynb), run the setup cell and open section 11. Choose Red, Blue or Skip for each pair to see how your choices change the sneaker ranking.
 
 For your catalog, call `IndividualSpace.fit(ids, groups, embeddings, version="v1")` with aligned rows. Add `titles` with the `.[personalize]` extra. Provide higher-is-better scores. Use `auto` for the default policy, `safe` for stronger protection of the original ranking or `aggressive` to remove the rank bonus.
 
@@ -257,7 +252,7 @@ user.remove(event)
 | Share correction directions across queries | [SubspaceEncoder](../searchfix/update_model/subspace.py) |
 | Rerank one set of retrieved candidates | [OnePassRanker](../searchfix/update_model/ranking.py) |
 
-Ordinary rule edits leave encoder weights unchanged. The first example uses TF-IDF by default. To run it with MiniLM, install `.[demo,encoder]` and pass `--minilm`. Install `.[map]` for UMAP. Only send queries and titles to approved model providers.
+Ordinary rule edits leave encoder weights unchanged. In [Engines](../examples/SearchFix_Engines.ipynb), set `PRETRAINED=True` and use `st` in place of `tfidf` in `from_dense` or `from_hybrid` to try MiniLM. Install `.[map]` for UMAP. Only send queries and titles to approved model providers.
 
 Use `prefer()` to record a comparison. Pass product IDs to the search editor and user profile, and document text to the encoder. Use `edit_scopes({event_id: {"include": ["phone"]}})` on a compiled model, scoped encoder or personal profile. Keep the returned copy.
 

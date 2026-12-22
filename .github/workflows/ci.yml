@@ -45,8 +45,7 @@ jobs:
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install ".[encoder]" "transformers>=4.48,<5"
       - run: python -m pytest -q -m torch
-      - run: python examples/01_fix_search.py
-      - run: python -m searchfix test edits.json --provider searchfix.demo:retrieve
+      - run: python -m searchfix.studio --help
       - run: python -m build && python -m twine check --strict dist/*
       - uses: actions/upload-artifact@v4
         with:
