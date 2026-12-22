@@ -43,10 +43,10 @@ Start with **01 Fix Search**. Run the first cell once, then jump to any example.
 
 ## Move the phone above its case
 
-This example uses the unified API on **main**. Run it in [Colab](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) or install it locally.
+Run this example in [Colab](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) or install the example dependencies locally.
 
 ```sh
-pip install "git+https://github.com/merrybabyxmas/searchfix.git@main" pandas rank-bm25
+pip install searchfix pandas rank-bm25
 ```
 
 ```python
