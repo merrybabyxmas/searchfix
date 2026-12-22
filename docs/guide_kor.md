@@ -14,7 +14,9 @@ Python 3.10 이상에서 저장소 루트로 이동하세요. 처음 세 개의 
 python -m pip install ".[demo]"
 ```
 
-순위 수정은 [Everyday](../examples/SearchFix_Everyday.ipynb), 모델 저장은 [Engines](../examples/SearchFix_Engines.ipynb)에서 첫 셀을 실행한 뒤 원하는 예제를 선택하세요. 아래 코드는 현재 폴더에 `edits.json`을 저장합니다.
+원하는 노트북의 첫 셀을 실행한 뒤 실습을 선택하세요. 아래 Python 예제는 현재 폴더에 `edits.json`을 저장합니다.
+
+[01 Fix Search](../examples/01_Fix_Search.ipynb) · [02 Connect Models](../examples/02_Connect_Models.ipynb) · [03 Improve Ranking](../examples/03_Improve_Ranking.ipynb)
 
 Amazon ESCI 상품의 짧은 제목으로 BM25 검색을 실행하면 케이스가 먼저 나옵니다. 상품 ID를 지정해 휴대폰을 케이스보다 앞으로 옮겨 보세요.
 
@@ -218,7 +220,7 @@ def build_selective_model(editor):
 
 ## 개인화
 
-[Everyday](../examples/SearchFix_Everyday.ipynb)의 첫 셀을 실행하고 11번에서 컨트롤러, 모자, 크레용별로 Red, Blue, Skip을 선택하세요. 취향에 따라 운동화 순위가 어떻게 달라지는지 확인할 수 있습니다.
+[01 Fix Search](../examples/01_Fix_Search.ipynb)의 첫 셀을 실행하고 11번에서 컨트롤러, 모자, 크레용별로 Red, Blue, Skip을 선택하세요. 취향에 따라 운동화 순위가 어떻게 달라지는지 확인할 수 있습니다.
 
 실제 데이터는 ID, 상품군, 임베딩의 행 순서를 맞춰 `IndividualSpace.fit(ids, groups, embeddings, version="v1")`으로 구성하세요. 제목도 활용하려면 `.[personalize]`를 설치하고 `titles`를 전달하세요. 검색 점수는 클수록 관련성이 높아야 합니다. 기본 모드는 `auto`입니다. 상위 결과를 더 보호하려면 `safe`, 기존 순위에 대한 가산점을 없애려면 `aggressive`를 사용하세요.
 
@@ -250,7 +252,7 @@ user.remove(event)
 | 여러 검색어의 공통 수정 방향 활용 | [SubspaceEncoder](../searchfix/update_model/subspace.py) |
 | 한 번 조회한 후보 재정렬 | [OnePassRanker](../searchfix/update_model/ranking.py) |
 
-일반 규칙 수정은 인코더 가중치를 변경하지 않습니다. [Engines](../examples/SearchFix_Engines.ipynb)에서 MiniLM을 사용하려면 첫 셀에서 `PRETRAINED=True`로 설정한 뒤 `from_dense` 또는 `from_hybrid`의 `tfidf`를 `st`로 바꾸세요. UMAP에는 `.[map]`이 필요합니다. 검색어와 제목은 승인된 모델 제공자에게만 전송하세요.
+일반 규칙 수정은 인코더 가중치를 변경하지 않습니다. [02 Connect Models](../examples/02_Connect_Models.ipynb)에서 MiniLM을 사용하려면 첫 셀에서 `PRETRAINED=True`로 설정한 뒤 `from_dense` 또는 `from_hybrid`의 `tfidf`를 `st`로 바꾸세요. UMAP에는 `.[map]`이 필요합니다. 검색어와 제목은 승인된 모델 제공자에게만 전송하세요.
 
 우선순위 비교는 `prefer()`로 기록합니다. 검색 편집기와 사용자 프로필에는 상품 ID를, 인코더에는 문서 텍스트를 전달하세요. 컴파일한 모델, 적용 범위를 지원하는 인코더, 개인 프로필은 `edit_scopes({event_id: {"include": ["phone"]}})`로 범위를 바꿀 수 있습니다. 반환된 복사본을 사용하세요.
 

@@ -182,9 +182,12 @@ def test_readme_quickstart():
     root = Path(__file__).resolve().parents[1]
     readme = (root / "README.md").read_text(encoding="utf8")
     assert "pip install searchfix" in readme
-    for name in ("Everyday", "Engines", "Ranking"):
-        path = f"examples/SearchFix_{name}.ipynb"
-        assert (root / path).is_file()
+    for name in ("01_Fix_Search", "02_Connect_Models", "03_Improve_Ranking"):
+        path = f"examples/{name}.ipynb"
+        notebook = json.loads((root / path).read_text(encoding="utf8"))
+        assert notebook["metadata"]["colab"]["name"] == Path(path).name
+        for guide in ("guide_eng.md", "guide_kor.md"):
+            assert f"../{path}" in (root / "docs" / guide).read_text(encoding="utf8")
         url = f"https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/{path}"
         assert (
             f"[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)]({url})"
@@ -221,7 +224,7 @@ class TestWalkthroughs:
     def test_notebook_choices(self, choice):
         from searchfix.demo import load_products, personal_search
 
-        path = Path(__file__).resolve().parents[1] / "examples/SearchFix_Everyday.ipynb"
+        path = Path(__file__).resolve().parents[1] / "examples/01_Fix_Search.ipynb"
         cells = json.loads(path.read_text(encoding="utf8"))["cells"]
         [cell] = [
             c for c in cells if "personal-choice" in c["metadata"].get("tags", [])

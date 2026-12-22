@@ -26,13 +26,13 @@ pip install searchfix
 
 ## Try it in Colab
 
-Start with **Everyday**. Run the first cell once, then jump to any example.
+Start with **01 Fix Search**. Run the first cell once, then jump to any example.
 
 | Notebook | What you'll do | |
 | :--- | :--- | :---: |
-| [**Everyday**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/SearchFix_Everyday.ipynb) | Move a phone above its case, preview related searches, and undo the edit. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/SearchFix_Everyday.ipynb) |
-| [**Engines**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/SearchFix_Engines.ipynb) | Connect BM25, FAISS, or a transformer, then edit, save, and reload the model. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/SearchFix_Engines.ipynb) |
-| [**Ranking**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/SearchFix_Ranking.ipynb) | Compare rankings after 1, 3, and 5 edits and test how feedback affects new queries. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/SearchFix_Ranking.ipynb) |
+| [**01 Fix Search**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) | Move a phone above its case, preview related searches, and undo the edit. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) |
+| [**02 Connect Models**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) | Connect BM25, FAISS, or a transformer, then edit, save, and reload the model. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) |
+| [**03 Improve Ranking**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) | Compare rankings after 1, 3, and 5 edits and test how feedback affects new queries. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) |
 
 <p align="center">
   <picture>

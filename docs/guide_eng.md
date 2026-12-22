@@ -14,7 +14,9 @@ For the core package, run `python -m pip install .`. Use `.[demo]` for the examp
 python -m pip install ".[demo]"
 ```
 
-Run the first cell of [Everyday](../examples/SearchFix_Everyday.ipynb) to try ranking edits or [Engines](../examples/SearchFix_Engines.ipynb) to save a model. The snippets below write `edits.json` in the current directory.
+Run the first cell of any notebook, then choose an example. The Python snippets below save edits to `edits.json` in the current directory.
+
+[01 Fix Search](../examples/01_Fix_Search.ipynb) · [02 Connect Models](../examples/02_Connect_Models.ipynb) · [03 Improve Ranking](../examples/03_Improve_Ranking.ipynb)
 
 The BM25 example indexes short Amazon ESCI titles and returns a case first. Move the phone ahead of it using stable product IDs.
 
@@ -220,7 +222,7 @@ Use a new or empty folder. `save_pretrained()` can also compile directly from th
 
 ## Personalization
 
-In [Everyday](../examples/SearchFix_Everyday.ipynb), run the setup cell and open section 11. Choose Red, Blue or Skip for each pair to see how your choices change the sneaker ranking.
+In [01 Fix Search](../examples/01_Fix_Search.ipynb), run the setup cell and open section 11. Choose Red, Blue or Skip for each pair to see how your choices change the sneaker ranking.
 
 For your catalog, call `IndividualSpace.fit(ids, groups, embeddings, version="v1")` with aligned rows. Add `titles` with the `.[personalize]` extra. Provide higher-is-better scores. Use `auto` for the default policy, `safe` for stronger protection of the original ranking or `aggressive` to remove the rank bonus.
 
@@ -252,7 +254,7 @@ user.remove(event)
 | Share correction directions across queries | [SubspaceEncoder](../searchfix/update_model/subspace.py) |
 | Rerank one set of retrieved candidates | [OnePassRanker](../searchfix/update_model/ranking.py) |
 
-Ordinary rule edits leave encoder weights unchanged. In [Engines](../examples/SearchFix_Engines.ipynb), set `PRETRAINED=True` and use `st` in place of `tfidf` in `from_dense` or `from_hybrid` to try MiniLM. Install `.[map]` for UMAP. Only send queries and titles to approved model providers.
+Ordinary rule edits leave encoder weights unchanged. In [02 Connect Models](../examples/02_Connect_Models.ipynb), set `PRETRAINED=True` and use `st` in place of `tfidf` in `from_dense` or `from_hybrid` to try MiniLM. Install `.[map]` for UMAP. Only send queries and titles to approved model providers.
 
 Use `prefer()` to record a comparison. Pass product IDs to the search editor and user profile, and document text to the encoder. Use `edit_scopes({event_id: {"include": ["phone"]}})` on a compiled model, scoped encoder or personal profile. Keep the returned copy.
 
