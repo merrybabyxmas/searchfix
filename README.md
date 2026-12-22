@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="searchfix/assets/images/logo_dark.png">
-    <img src="searchfix/assets/images/logo.png" alt="SearchFix" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/searchfix/assets/images/logo_dark.png">
+    <img src="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/searchfix/assets/images/logo.png" alt="SearchFix" width="320">
   </picture>
 </p>
 
@@ -14,39 +14,43 @@
   <a href="#quickstart">Quickstart</a> ·
   <a href="#studio">Studio</a> ·
   <a href="#fix-a-ranking-in-python">Python</a> ·
-  <a href="docs/guide_eng.md">English</a> ·
-  <a href="docs/guide_kor.md">한국어</a>
+  <a href="https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md">English</a> ·
+  <a href="https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_kor.md">한국어</a>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/toon2_mobile.webp">
-    <img src="docs/assets/toon2.webp" width="920" alt="Shopping — A phone, please. A shopper searches for a phone and gets buried in cases. Put phones first for phone searches and keep cases first for case searches. The answer is SearchFix.">
+    <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon2_mobile.webp">
+    <img src="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon2.webp" width="920" alt="Shopping — A phone, please. A shopper searches for a phone and gets buried in cases. Put phones first for phone searches and keep cases first for case searches. The answer is SearchFix.">
   </picture>
 </p>
 
 ## Quickstart
 
-[**Download the offline demo**](docs/demo.html?raw=true) and open it in your browser. No Python required.
-
-To run the demo locally, use **Python 3.10+**.
+Install the core library on Python 3.10 or newer.
 
 ```sh
-git clone https://github.com/merrybabyxmas/searchfix.git searchfix
-cd searchfix
-python -m pip install ".[demo]"
+pip install searchfix
+```
+
+[**Download the offline demo**](https://github.com/merrybabyxmas/searchfix/blob/main/docs/demo.html?raw=true) and open it in your browser. No Python required.
+
+For the interactive demo, install the optional dependencies.
+
+```sh
+python -m pip install "searchfix[demo]"
 python -m searchfix.demo
 ```
 
-Press **Ctrl+C** to stop the server. The demo uses US holiday records and a small Amazon ESCI product sample. [About the data](docs/guide_eng.md#demo)
+Press **Ctrl+C** to stop the server. The demo uses US holiday records and a small Amazon ESCI product sample. [About the data](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#demo)
 
 <details>
 <summary>RAG · Help a chatbot find the current holiday calendar</summary>
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/toon1_mobile.webp">
-    <img src="docs/assets/toon1.webp" width="920" alt="RAG — Which handbook? A chatbot quotes the dusty 2023 leave policy. Move the 2026 handbook above it. The answer is SearchFix.">
+    <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon1_mobile.webp">
+    <img src="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon1.webp" width="920" alt="RAG — Which handbook? A chatbot quotes the dusty 2023 leave policy. Move the 2026 handbook above it. The answer is SearchFix.">
   </picture>
 </p>
 
@@ -57,8 +61,8 @@ Press **Ctrl+C** to stop the server. The demo uses US holiday records and a smal
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/toon3_mobile.webp">
-    <img src="docs/assets/toon3.webp" width="920" alt="Personalization — Same query, different kicks. Two people search for sneakers. Their likes put red low-tops first for one person and blue high-tops first for the other. The answer is SearchFix.">
+    <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon3_mobile.webp">
+    <img src="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon3.webp" width="920" alt="Personalization — Same query, different kicks. Two people search for sneakers. Their likes put red low-tops first for one person and blue high-tops first for the other. The answer is SearchFix.">
   </picture>
 </p>
 
@@ -128,7 +132,7 @@ Rollback creates a new revision in memory. The final `save()` persists the rollb
 
 </details>
 
-> **Keep saved files private.** JSON includes queries, IDs, drafts and history. A [`.sfix` snapshot](docs/guide_eng.md#saving-and-rollback) can also contain the catalog and personal profiles. Both formats are unencrypted.
+> **Keep saved files private.** JSON includes queries, IDs, drafts and history. A [`.sfix` snapshot](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#saving-and-rollback) can also contain the catalog and personal profiles. Both formats are unencrypted.
 
 ## Export a search model
 
@@ -152,13 +156,17 @@ assert restored("iphone 11 pro max unlocked").ids[0] == PHONE_ID
 
 Switch the factory to `SearchFix.from_dense(encoder, docs)` or `SearchFix.from_hybrid(index, docs, encoder, tokenize="words")`. Keep the rest unchanged.
 
-FAISS and Qdrant export full vector snapshots. Elasticsearch and framework retrievers require a complete authorized catalog to rebuild locally. Remote filters and permissions stay with the service. [Export options and limits](docs/guide_eng.md#what-the-directory-contains) · [한국어](docs/guide_kor.md#저장되는-모델과-조건)
+FAISS and Qdrant export full vector snapshots. Elasticsearch and framework retrievers require a complete authorized catalog to rebuild locally. Remote filters and permissions stay with the service. [Export options and limits](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#what-the-directory-contains) · [한국어](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_kor.md#저장되는-모델과-조건)
 
-With preferences for five or more queries, you can [learn when to rerank new queries](docs/guide_eng.md#learn-a-direction-from-preferences) using a frozen pair encoder.
+With preferences for five or more queries, you can [learn when to rerank new queries](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#learn-a-direction-from-preferences) using a frozen pair encoder.
 
 ## Studio
 
+Run the Studio example from the repository.
+
 ```sh
+git clone https://github.com/merrybabyxmas/searchfix.git
+cd searchfix
 python -m pip install -e ".[demo,encoder]"
 python examples/02_gui.py
 ```
@@ -174,7 +182,7 @@ Studio opens 5,000 [Amazon ESCI products](https://huggingface.co/datasets/metara
 python examples/02_gui.py --check models/shop-v1 --query "iphone 11 pro max"
 ```
 
-Import products under **Add data** or upload an impression CSV under **Search logs** to prioritize queries for review. See the [Studio guide](docs/guide_eng.md#studio) or [한국어 가이드](docs/guide_kor.md#studio) for file formats and export limits.
+Import products under **Add data** or upload an impression CSV under **Search logs** to prioritize queries for review. See the [Studio guide](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#studio) or [한국어 가이드](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_kor.md#studio) for file formats and export limits.
 
 ## Connect your search engine
 
@@ -184,13 +192,13 @@ Read `.items` in the returned order. Rule edits preserve the original scores, so
 
 | Goal | Where to start |
 | --- | --- |
-| Connect BM25, FAISS, Qdrant, Elasticsearch, LangChain or LlamaIndex | [Integrations](docs/guide_eng.md#integrations) |
-| Update scores and save a local search model | [Model export](docs/guide_eng.md#export-a-search-model) |
-| Edit a precomputed batch | [`PairEditor`](searchfix/fix/editor.py) |
-| Apply feedback to unseen queries | [`search.compile()`](docs/guide_eng.md#related-queries) |
-| Personalize results for one user | [Personalization guide](docs/guide_eng.md#personalization) · [Example](examples/03_personalization.py) |
-| Edit a query embedding | [Model guide](docs/guide_eng.md#models) · [Example](examples/01_fix_search.py) |
+| Connect BM25, FAISS, Qdrant, Elasticsearch, LangChain or LlamaIndex | [Integrations](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#integrations) |
+| Update scores and save a local search model | [Model export](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#export-a-search-model) |
+| Edit a precomputed batch | [`PairEditor`](https://github.com/merrybabyxmas/searchfix/blob/main/searchfix/fix/editor.py) |
+| Apply feedback to unseen queries | [`search.compile()`](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#related-queries) |
+| Personalize results for one user | [Personalization guide](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#personalization) · [Example](https://github.com/merrybabyxmas/searchfix/blob/main/examples/03_personalization.py) |
+| Edit a query embedding | [Model guide](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md#models) · [Example](https://github.com/merrybabyxmas/searchfix/blob/main/examples/01_fix_search.py) |
 
 ---
 
-[Examples](examples/) · [English guide](docs/guide_eng.md) · [한국어 가이드](docs/guide_kor.md) · [Contributing](.github/CONTRIBUTING.md) · [Apache 2.0](LICENSE)
+[Examples](https://github.com/merrybabyxmas/searchfix/tree/main/examples/) · [English guide](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md) · [한국어 가이드](https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_kor.md) · [Contributing](https://github.com/merrybabyxmas/searchfix/blob/main/.github/CONTRIBUTING.md) · [Apache 2.0](LICENSE)
