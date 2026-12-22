@@ -1,0 +1,62 @@
+name: Build and publish to PyPI
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish.yml, pyproject.toml]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check the release tag
+        if: github.event_name == 'release'
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          if os.environ["GITHUB_REF"] != f"refs/tags/v{version}":
+              raise SystemExit(f"Expected release tag v{version}")
+          PY
+      - name: Build and check distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          python -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          python -c "from searchfix import SearchFix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'release' && github.event.action == 'published' && github.repository == 'merrybabyxmas/searchfix'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/searchfix/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
