@@ -16,6 +16,15 @@
   <a href="https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_kor.md">한국어 가이드</a>
 </p>
 
+<p align="center">
+  <a href="docs/assets/sneakers.gif"><img src="docs/assets/sneakers.gif" width="49%" alt="Men's blue trainers — move the men's sneakers from second to first, above the women's high tops."></a>
+  <a href="docs/assets/screen-protector.gif"><img src="docs/assets/screen-protector.gif" width="49%" alt="iPhone 11 Pro Max 화면 보호필름 — move the screen protector from third to first, above the phone and case."></a>
+</p>
+
+<p align="center">
+  <sub>Both demos show how a single edit changes MiniLM weights and search scores.</sub>
+</p>
+
 ## Quickstart
 
 Install SearchFix with Python 3.10 or later.
@@ -33,13 +42,6 @@ Start with **01 Fix Search**. Run the first cell once, then jump to any example.
 | [**01 Fix Search**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) | Move a phone above its case, preview related searches, and undo the edit. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) |
 | [**02 Connect Models**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) | Connect BM25, FAISS, or a transformer, then edit, save, and reload the model. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) |
 | [**03 Improve Ranking**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) | Compare rankings after 1, 3, and 5 edits and test how feedback affects new queries. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) |
-
-<p align="center">
-  <picture>
-    <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon2_mobile.webp">
-    <img src="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/docs/assets/toon2.webp" width="920" alt="Shopping — A phone, please. A shopper searches for a phone and gets buried in cases. Put phones first for phone searches and keep cases first for case searches. The answer is SearchFix.">
-  </picture>
-</p>
 
 ## Move the phone above its case
 
