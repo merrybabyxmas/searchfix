@@ -1,0 +1,28 @@
+# Python and local development
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.env
+.DS_Store
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local snapshots, exports and data
+*.sfix
+*.searchfix.json
+/*.json
+/*.html
+/data/
+/results/
+**/bm25.json
+**/model.json
+**/index.npz
+**/encoder/
+/models/
+/workspaces/
+/encoders/

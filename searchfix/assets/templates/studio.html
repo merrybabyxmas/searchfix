@@ -1,0 +1,2931 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SearchFix Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #182d4b;
+      --blue: #215bcc;
+      --line: #d7e1ed;
+      --muted: #60748b;
+    }
+    body {
+      margin: 0;
+      background: #e7ecf3;
+      color: var(--ink);
+      font:
+        15px/1.5 Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+    }
+    button,
+    input {
+      font: inherit;
+      border: 0;
+      min-width: 0;
+      color: inherit;
+      background: transparent;
+    }
+    button {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--blue);
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+    button:hover {
+      background: #ebf2ff;
+    }
+    button:disabled {
+      cursor: default;
+      color: #8c9bb0;
+      background: transparent;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #73a9ff;
+      outline-offset: 2px;
+    }
+    .primary {
+      background: var(--blue);
+      color: white;
+    }
+    .primary:hover {
+      background: #174fb8;
+    }
+    .primary:disabled {
+      background: #e8edf5;
+      color: #78899f;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    nav,
+    .brand,
+    .tools,
+    form,
+    button,
+    #watch,
+    .row,
+    footer,
+    .heading,
+    h2,
+    .tab,
+    .footnote {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      fill: none;
+      flex: none;
+    }
+    nav {
+      padding: 0 3%;
+      height: 54px;
+      background: #183e78;
+      color: white;
+      justify-content: space-between;
+      position: relative;
+    }
+    .brand {
+      color: #c1d6fb;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .brand img {
+      width: 130px;
+      height: auto;
+    }
+    .tab {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 28px;
+      border-radius: 12px 12px 0 0;
+      background: #315991;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    #save {
+      color: white;
+      background: #ffffff18;
+    }
+    #save:hover {
+      background: #ffffff30;
+    }
+    header {
+      background: white;
+      box-shadow: 0 1px 4px #19396022;
+    }
+    .tools {
+      width: min(1090px, 95%);
+      margin: auto;
+      min-height: 62px;
+      gap: 8px;
+      padding: 9px 0;
+    }
+    .tools button {
+      padding: 8px 9px;
+    }
+    form {
+      padding-left: 12px;
+      background: #eef3fa;
+      border-radius: 10px;
+      width: min(32vw, 344px);
+      color: #496587;
+      flex-shrink: 0;
+    }
+    form:focus-within {
+      box-shadow: 0 0 0 2px #76a9fa;
+    }
+    #query {
+      padding: 9px 0;
+      outline: 0;
+      color: var(--ink);
+      flex: 1;
+      font-weight: 550;
+    }
+    #query::placeholder {
+      font-weight: 400;
+      color: #64768c;
+    }
+    #watch {
+      flex: 1;
+      gap: 1px;
+      flex-wrap: wrap;
+    }
+    #watch button {
+      color: #48658d;
+      font-weight: 500;
+      font-size: 13px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+    #watch button:before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      flex: none;
+      background: #638dff;
+      border-radius: 50%;
+    }
+    #watch button:nth-child(even):before {
+      background: #e9ac4b;
+    }
+    #watch button[aria-current="true"] {
+      background: #e6efff;
+      color: #134dae;
+    }
+    .actions {
+      border-left: 1px solid var(--line);
+      display: flex;
+      padding-left: 8px;
+      margin-left: auto;
+    }
+    main {
+      width: min(1060px, 95%);
+      margin: 24px auto;
+    }
+    article {
+      position: relative;
+      background-color: #fffefa;
+      background-image: radial-gradient(#dde3eb 0.8px, transparent 0.9px);
+      background-size: 20px 20px;
+      background-position: 0 3px;
+      border: 1px solid #cdd6e2;
+      border-radius: 6px;
+      padding: 30px 4% 26px;
+      box-shadow:
+        0 3px 9px #19395712,
+        0 4px 0 -1px white,
+        0 5px 0 -1px #ced7e3;
+    }
+    article:before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      right: 5%;
+      width: 23px;
+      height: 40px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+      background: #f09879;
+    }
+    .heading {
+      min-height: 54px;
+      justify-content: space-between;
+      padding-right: 6%;
+      margin-bottom: 25px;
+      gap: 16px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 30px;
+      letter-spacing: -1px;
+      position: relative;
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+    }
+    h1 svg {
+      position: absolute;
+      width: 100%;
+      height: 12px;
+      left: 0;
+      bottom: -10px;
+      stroke: #437ced;
+      stroke-width: 3;
+    }
+    #status {
+      font-size: 13px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    #status.draft {
+      color: #9b5819;
+    }
+    #status.error {
+      color: #a72c3c;
+    }
+    .grid {
+      min-height: 352px;
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 6%;
+    }
+    section {
+      min-width: 0;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.4px;
+      margin: 0 0 6px;
+    }
+    h2 span,
+    .marked {
+      position: relative;
+      isolation: isolate;
+    }
+    h2 span:before,
+    .marked:before {
+      content: "";
+      position: absolute;
+      inset: 39% -5px 1px -4px;
+      z-index: -1;
+      background: #ffeb91b8;
+      transform: rotate(-1.4deg);
+      border-radius: 3px 6px 2px 5px;
+    }
+    section + section h2 span:before {
+      background: #a6ecd4a6;
+      transform: rotate(1deg);
+    }
+    h2 svg {
+      color: #2462c8;
+      margin-right: 3px;
+      width: 23px;
+      height: 23px;
+    }
+    p,
+    small,
+    .footnote {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    section > p {
+      margin-bottom: 16px;
+    }
+    .row {
+      min-height: 78px;
+      border-top: 1px solid var(--line);
+      padding: 11px 2px;
+      gap: 13px;
+      font-size: 16px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .row div {
+      flex: 1;
+      min-width: 0;
+    }
+    small {
+      display: block;
+      font-weight: 400;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+    }
+    #hits b {
+      font:
+        italic 600 18px Georgia,
+        serif;
+      display: grid;
+      place-items: center;
+      min-width: 29px;
+      height: 29px;
+      color: var(--blue);
+      border: 1.8px solid currentColor;
+      border-radius: 51% 44% 54% 47%;
+      transform: rotate(-6deg);
+    }
+    #hits button {
+      font-size: 13px;
+      background: #ebf2ff;
+      padding: 7px 10px;
+    }
+    #hits button:hover {
+      background: #d7e7ff;
+    }
+    .marked:before {
+      background: #b3f1d591;
+    }
+    #review .row {
+      font-size: 15px;
+    }
+    #review .row:has(input) {
+      cursor: pointer;
+    }
+    #review b {
+      font-size: 13px;
+      font-weight: 600;
+      color: #60748b;
+    }
+    #review [data-state="apply"] b {
+      color: #225ac8;
+    }
+    #review [data-state="draft"] b {
+      color: #00775a;
+    }
+    #review [data-state="hold"] b {
+      color: #96550c;
+    }
+    #review .row:has(input:checked) {
+      background: #eaf3fe;
+      border-radius: 8px;
+      padding-inline: 8px;
+    }
+    #review input {
+      flex: none;
+      cursor: pointer;
+      accent-color: #225dcc;
+      width: 19px;
+      height: 19px;
+      margin: 0;
+    }
+    #apply {
+      margin: 9px 0 0 auto;
+      border: 1px solid #88a9ea;
+      background: #f3f8ff;
+    }
+    #apply:disabled {
+      background: transparent;
+      border-color: var(--line);
+    }
+    footer {
+      border-top: 1px solid #cdd8e7;
+      margin-top: 24px;
+      padding-top: 18px;
+    }
+    footer svg {
+      color: var(--muted);
+    }
+    #message {
+      flex: 1;
+      padding: 9px 3px;
+    }
+    #message::placeholder {
+      color: var(--muted);
+    }
+    .footnote {
+      margin: 17px 0;
+      padding: 0 4px;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--blue);
+    }
+    #history {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    #hits:empty:after,
+    #review:empty:after {
+      display: block;
+      content: "Loading…";
+      border-top: 1px solid var(--line);
+      padding: 40px 0;
+      color: var(--muted);
+    }
+    #review:empty:after {
+      content: "Edit a ranking to see suggestions.";
+    }
+    @media (max-width: 920px) {
+      .tools {
+        flex-wrap: wrap;
+      }
+      form {
+        flex: 1;
+        width: auto;
+      }
+      #watch {
+        order: 3;
+        flex-basis: 100%;
+      }
+      #watch:empty {
+        display: none;
+      }
+      .grid {
+        gap: 4%;
+      }
+      .row {
+        gap: 9px;
+        font-size: 14px;
+      }
+    }
+    @media (max-width: 740px) {
+      .grid {
+        display: block;
+      }
+      section + section {
+        margin-top: 28px;
+      }
+      .tab,
+      .actions span,
+      .brand span {
+        display: none;
+      }
+      .tools {
+        gap: 5px;
+      }
+      .actions {
+        padding-left: 3px;
+      }
+      form {
+        gap: 3px;
+        padding-left: 8px;
+      }
+      .tools button {
+        padding: 7px;
+      }
+      #query {
+        font-size: 16px;
+        width: 50px;
+      }
+      main {
+        margin: 14px auto;
+      }
+      article {
+        padding: 22px 5%;
+      }
+      .heading {
+        align-items: start;
+        flex-direction: column;
+        gap: 13px;
+        margin-bottom: 22px;
+        padding-right: 12%;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      .row {
+        min-height: 70px;
+      }
+      #hits button {
+        font-size: 12px;
+        padding: 6px;
+      }
+      footer {
+        gap: 5px;
+      }
+      .footnote {
+        font-size: 12px;
+      }
+      #message {
+        font-size: 14px;
+      }
+      #save {
+        font-size: 13px;
+      }
+      nav {
+        height: 48px;
+      }
+    }
+
+    .tools {
+      flex-wrap: wrap;
+    }
+    #watch {
+      flex-wrap: wrap;
+    }
+    #add {
+      margin-left: auto;
+      background: #e6efff;
+      padding: 7px 12px;
+      font-size: 14px;
+    }
+    #hits {
+      overflow-y: auto;
+      max-height: clamp(320px, 49vh, 780px);
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      padding-right: 5px;
+    }
+    #hits .row {
+      font-size: 14px;
+      gap: 10px;
+      padding: 12px 4px;
+      min-height: 75px;
+      user-select: none;
+    }
+    #hits .row.movable {
+      cursor: grab;
+    }
+    #hits .grip {
+      background: none;
+      color: #8295ae;
+      cursor: grab;
+      touch-action: none;
+      padding: 10px 5px;
+      flex: none;
+      letter-spacing: -2px;
+      font-size: 20px;
+    }
+    #hits .grip:hover {
+      color: #215bcc;
+      background: #e5efff;
+    }
+    #hits .row.slot {
+      background: #e4efff;
+      outline: 1px dashed #5893ee;
+      outline-offset: -2px;
+      border-radius: 10px;
+    }
+    #hits .slot > * {
+      opacity: 0;
+    }
+    .floating {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow:
+        0 14px 32px #19396025,
+        0 1px 4px #1939601c;
+      outline: 2px solid #659aee;
+      will-change: transform;
+      font-size: 14px;
+      padding: 12px 4px;
+      gap: 10px;
+    }
+    .floating b {
+      min-width: 29px;
+      text-align: center;
+      color: #215bcc;
+    }
+    .floating button {
+      padding: 10px 5px;
+    }
+    body.moving,
+    body.moving * {
+      cursor: grabbing !important;
+      user-select: none;
+    }
+    dialog {
+      width: min(470px, 94vw);
+      background: #fffefa;
+      border: 0;
+      border-radius: 18px;
+      color: var(--ink);
+      padding: 26px;
+      box-shadow: 0 24px 90px #0b21384d;
+    }
+    dialog::backdrop {
+      background: #0c244a66;
+      backdrop-filter: blur(3px);
+    }
+    textarea {
+      width: 100%;
+      margin: 16px 0;
+      padding: 14px;
+      font: inherit;
+      color: inherit;
+      resize: vertical;
+      border: 1px solid #bdcce0;
+      border-radius: 10px;
+    }
+    dialog input {
+      width: 100%;
+      margin: 8px 0 14px;
+      font-size: 14px;
+    }
+    dialog div {
+      display: flex;
+      justify-content: end;
+      gap: 8px;
+    }
+    #warning {
+      color: #ad243c;
+    }
+    #review {
+      max-height: 48vh;
+      overflow: auto;
+    }
+    #review button {
+      text-align: left;
+      display: flex;
+      width: 100%;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      justify-content: space-between;
+      padding: 14px 2px;
+    }
+    #review button:after {
+      content: "↗";
+    }
+    #review .row {
+      font-size: 14px;
+    }
+    #status {
+      max-width: 48%;
+    }
+    #hits small {
+      font-size: 12px;
+    }
+    @media (min-width: 761px) {
+      .grid {
+        grid-template-columns: 1.5fr 1fr;
+        gap: 5%;
+      }
+    }
+    @media (max-width: 760px) {
+      .tab {
+        display: none;
+      }
+      .grid {
+        display: block;
+      }
+      section + section {
+        margin-top: 25px;
+      }
+      #watch {
+        width: 100%;
+      }
+      #hits {
+        max-height: 52vh;
+      }
+      #status {
+        max-width: 100%;
+      }
+      #watch button {
+        font-size: 12px;
+      }
+      .actions {
+        margin-left: 0;
+      }
+      form {
+        flex: 1;
+        min-width: 150px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+
+    main {
+      width: min(1200px, 96%);
+      margin: 16px auto;
+    }
+    article {
+      padding: 20px 3%;
+    }
+    .heading {
+      min-height: 44px;
+      margin-bottom: 18px;
+    }
+    .overview,
+    #ranktools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .overview {
+      margin: 0 0 20px;
+      gap: 12px;
+    }
+    .overview button {
+      background: #eef4ff;
+      color: #204b91;
+      border: 1px solid #d7e5ff;
+      font-size: 13px;
+      padding: 7px 14px;
+    }
+    .overview strong {
+      font-size: 17px;
+      letter-spacing: -0.5px;
+    }
+    .overview button:nth-child(2) {
+      background: #fff2df;
+      color: #864719;
+      border-color: #f9dfb7;
+    }
+    .overview button:nth-child(3) {
+      background: #e6f8f0;
+      color: #10614e;
+      border-color: #bce5d6;
+    }
+    .overview button:hover,
+    #inbox button:hover {
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+    #ranktools {
+      margin: 0 0 10px;
+      gap: 6px;
+    }
+    #ranktools input,
+    #queueFind {
+      font-size: 14px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid #d9e3f1;
+      background: #fff;
+      flex: 1;
+    }
+    #ranktools button {
+      padding: 7px 9px;
+      font-size: 13px;
+      background: #edf3ff;
+    }
+    #ranktools button[aria-pressed="true"] {
+      background: #215bcc;
+      color: white;
+    }
+    #inbox {
+      overflow: auto;
+      max-height: 48vh;
+    }
+    #inbox button {
+      display: flex;
+      width: 100%;
+      padding: 12px 8px;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      justify-content: space-between;
+      text-align: left;
+      color: var(--ink);
+    }
+    #inbox button span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    #inbox em {
+      font-style: normal;
+      color: var(--blue);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    #queueFind {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    #hits .row {
+      min-height: 70px;
+    }
+    #hits small {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    #hits .badge,
+    #review .badge {
+      display: inline-block;
+      font-size: 11px;
+      line-height: 1.6;
+      padding: 1px 7px;
+      background: #ebf0f8;
+      color: #415878;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    #hits .e,
+    #hits .rise {
+      background: #daf5e9;
+      color: #096846;
+    }
+    #hits .c,
+    #hits .s {
+      background: #fff0d5;
+      color: #884a13;
+    }
+    #hits .i,
+    #hits .fall {
+      background: #ffe5e2;
+      color: #a03530;
+    }
+    #hits .found {
+      background: #fff1b4;
+    }
+    #matchNote,
+    #source {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    #review .row {
+      align-items: flex-start;
+      padding: 13px 6px;
+    }
+    #review .row b {
+      font-size: 12px;
+      max-width: 85px;
+    }
+    #review small {
+      line-height: 1.45;
+    }
+    #review details {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--blue);
+    }
+    #review .prior {
+      color: #944447;
+    }
+    #review .after {
+      color: #08654c;
+    }
+    #review .jump {
+      font-size: 12px;
+      padding: 3px 0;
+    }
+    #review .jump:after {
+      content: " →";
+    }
+    #review .stats {
+      display: block;
+      color: #46658b;
+      margin-bottom: 9px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    #review .row button {
+      width: auto;
+      border: none;
+    }
+    #reviewHint {
+      margin-bottom: 12px;
+    }
+    #apply:not(:disabled) {
+      background: #215bcc;
+      color: white;
+    }
+    #apply {
+      margin-top: 12px;
+    }
+    #status {
+      font-weight: 600;
+    }
+    #hits .row span:first-child {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    #hits .row .marked {
+      color: #08654c;
+    }
+    #source {
+      margin-left: 5px;
+    }
+    @media (min-width: 761px) {
+      .grid {
+        grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+        gap: 4%;
+      }
+      #watch {
+        flex: 1;
+      }
+      #hits {
+        max-height: clamp(300px, 45vh, 700px);
+      }
+    }
+    @media (max-width: 760px) {
+      .overview {
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      .overview button {
+        font-size: 11px;
+        padding: 6px;
+        flex: 1;
+        display: block;
+      }
+      .overview strong {
+        display: block;
+      }
+      #ranktools input {
+        width: 60px;
+      }
+      #hits {
+        max-height: 42vh;
+      }
+      #review,
+      #inbox {
+        max-height: 55vh;
+      }
+      article {
+        padding: 18px 4%;
+      }
+      #status {
+        font-size: 12px;
+      }
+      #add {
+        font-size: 12px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+    }
+
+    #probeBar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    #probeBar input {
+      background: white;
+      border: 1px solid var(--line);
+      padding: 8px 11px;
+      flex: 1;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    #check {
+      background: #edf3ff;
+    }
+    #review .row[data-probe="true"] {
+      border-left: 3px solid #2d65cb;
+    }
+    #review .row[data-state="unchanged"] b {
+      color: var(--muted);
+    }
+    #review .row button {
+      padding: 4px 0;
+    }
+    #hits .row span:first-child {
+      overflow-wrap: anywhere;
+    }
+    #hits .row b[role="button"] {
+      cursor: pointer;
+    }
+    #hits .row b[role="button"]:hover {
+      background: #dfeaff;
+    }
+    #overview button:disabled {
+      opacity: 0.7;
+    }
+    #goRank {
+      width: 100%;
+      background: white;
+      border: 1px solid var(--line);
+      padding: 10px;
+      margin: 14px 0;
+    }
+    #review {
+      max-height: clamp(235px, 34vh, 520px);
+    }
+    #inbox {
+      max-height: clamp(300px, 45vh, 700px);
+    }
+    @media (min-width: 761px) {
+      .tools {
+        width: min(1200px, 96%);
+      }
+      .tools #watch {
+        overflow: auto;
+        flex-wrap: nowrap;
+      }
+      .tools #watch button {
+        font-size: 12px;
+        padding-inline: 6px;
+        flex: none;
+      }
+      .row {
+        overflow-anchor: none;
+      }
+    }
+
+    #modelBox {
+      margin: 0 0 12px;
+      padding: 12px 14px;
+      background: #f1f6ff;
+      border: 1px solid #cbdcf6;
+      border-radius: 12px;
+    }
+    #modelBox .ceHead {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 14px;
+    }
+    #sampleCount {
+      margin-left: auto;
+      color: #285baa;
+      font-weight: 600;
+    }
+    #ceLabel {
+      background: #e0eaff;
+      color: #15499b;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    #ceNote {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      margin: 5px 0 7px;
+    }
+    #modelRows {
+      max-height: 220px;
+      overflow: auto;
+    }
+    #modelBox > small {
+      font-size: 11px;
+    }
+    .forecast {
+      border-top: 1px solid #d8e2f1;
+      padding: 6px 0;
+    }
+    .forecast summary {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: #1b355e;
+      font-size: 14px;
+    }
+    .forecast summary span:first-child {
+      overflow-wrap: anywhere;
+      flex: 1;
+    }
+    .forecast summary::before {
+      content: "›";
+      font-size: 17px;
+      color: #5079bb;
+    }
+    .forecast[open] summary::before {
+      transform: rotate(90deg);
+    }
+    .forecast .badge {
+      font-size: 11px;
+      color: #5f728a;
+      font-weight: 500;
+    }
+    .forecast .rise,
+    .forecast .gain {
+      color: #066b53;
+      font-weight: 600;
+    }
+    .forecast .loss {
+      color: #a14a37;
+    }
+    .forecast summary small {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin: 0 0 0 12px;
+      color: #0c6f5a;
+      font-size: 12px;
+    }
+    .forecast[open] summary small {
+      display: none;
+    }
+    .forecast > div > div {
+      display: grid;
+      grid-template-columns: 75px 1fr;
+      gap: 4px;
+      font-size: 12px;
+      padding: 5px 0;
+      overflow-wrap: anywhere;
+    }
+    #modelBox:not([hidden]) ~ #reviewHint::before {
+      content: "Rules · ";
+      font-weight: 700;
+      color: #294870;
+    }
+    #modelBox:not([hidden]) ~ #review {
+      max-height: 215px;
+    }
+
+    #engineButton {
+      color: white;
+      background: #315991;
+      max-width: 42vw;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    dialog select,
+    #chooser input {
+      display: block;
+      width: 100%;
+      font: inherit;
+      padding: 10px;
+      background: white;
+      color: var(--ink);
+      border: 1px solid #bbcbe2;
+      border-radius: 9px;
+      margin: 6px 0 14px;
+    }
+    dialog label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    dialog p,
+    dialog details {
+      font-size: 14px;
+      line-height: 1.5;
+      margin: 12px 0;
+    }
+    dialog pre {
+      font: 12px/1.6 monospace;
+      background: #eef4fc;
+      padding: 10px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #loadNote {
+      overflow-wrap: anywhere;
+      color: #982d46;
+    }
+    dialog summary,
+    dialog a {
+      color: #164c9a;
+      cursor: pointer;
+    }
+    @media (max-width: 600px) {
+      #engineButton {
+        max-width: 37vw;
+        font-size: 12px;
+      }
+      .brand span {
+        display: none;
+      }
+      .brand img {
+        width: 92px;
+      }
+    }
+
+    #releaseBar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    #releaseBar span {
+      margin-right: auto;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    #releaseBar button:not(.primary) {
+      border: 1px solid var(--line);
+    }
+    #analysis,
+    #traffic {
+      width: min(94vw, 680px);
+      max-height: 90vh;
+      overflow: auto;
+    }
+    #analysis table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-size: 14px;
+    }
+    #analysis th,
+    #analysis td {
+      padding: 7px 3px;
+      border-bottom: 1px solid var(--line);
+    }
+    #analysis th:first-child {
+      text-align: left;
+    }
+    #analysis input[type="checkbox"] {
+      width: auto;
+    }
+    #modelName {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 10px;
+    }
+    #losses,
+    #priority {
+      display: block;
+      overflow: auto;
+      max-height: 26vh;
+    }
+    #losses button,
+    #priority button {
+      width: 100%;
+      white-space: normal;
+      justify-content: space-between;
+      text-align: left;
+      gap: 8px;
+      overflow-wrap: anywhere;
+    }
+    #priority small,
+    #losses small {
+      color: var(--muted);
+      font-weight: 400;
+    }
+    #risk,
+    #analysisNote,
+    #trafficNote {
+      color: #9c3525;
+      overflow-wrap: anywhere;
+    }
+    #analysisNote.ok {
+      color: #107354;
+    }
+    .votes {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .votes button {
+      font-size: 13px;
+    }
+    @media (max-width: 620px) {
+      #releaseBar span {
+        width: 100%;
+      }
+      #releaseBar button {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <div class="brand">
+        <img
+          alt="SearchFix"
+          src="/assets/images/logo_dark.png"
+          width="1140"
+          height="219"
+        /><span>Studio</span>
+      </div>
+      <button id="engineButton" hidden>Model</button>
+      <button id="save" hidden>
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+        >Save
+      </button>
+    </nav>
+    <div class="tools">
+      <form>
+        <svg viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" /></svg
+        ><input
+          id="query"
+          list="queries"
+          autocomplete="off"
+          type="search"
+          aria-label="Search query"
+          placeholder="Search your catalog"
+        /><button>Search</button>
+      </form>
+      <datalist id="queries"></datalist>
+      <div id="watch" aria-label="Related searches"></div>
+      <div class="actions">
+        <button id="discard" title="Discard" aria-label="Discard" disabled>
+          <svg viewBox="0 0 24 24">
+            <path d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-3" /></svg
+          ><span>Discard</span>
+        </button>
+        <button
+          id="rollback"
+          title="Undo commit"
+          aria-label="Undo commit"
+          disabled
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l4 2" /></svg
+          ><span>Undo commit</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <article>
+      <div class="heading">
+        <h1>
+          <span id="title">Search console</span
+          ><svg viewBox="0 0 200 12" preserveAspectRatio="none">
+            <path d="M2 8Q65 0 197 5M42 10Q115 4 156 9" />
+          </svg>
+        </h1>
+        <div id="status" role="status">Loading…</div>
+      </div>
+      <div class="overview" id="overview" hidden>
+        <button id="home"><strong id="size"></strong> Products</button>
+        <button id="queue"><strong id="pending"></strong> Needs review</button>
+        <button id="drafts"><strong id="edits"></strong> Draft queries</button>
+      </div>
+      <div id="releaseBar" hidden>
+        <span id="scope"></span><button id="logs">Search logs</button
+        ><button id="evaluate" class="primary">Evaluate &amp; export →</button>
+      </div>
+      <div class="grid">
+        <section>
+          <h2>
+            <svg viewBox="0 0 24 24">
+              <path d="m5 15 12-12 4 4L9 19l-6 2zM14 6l4 4M5 15l4 4" /></svg
+            ><span id="count">Items</span
+            ><button id="add" hidden>＋ Add data</button>
+          </h2>
+          <p id="guide">Drag to reorder or click a rank to move directly.</p>
+          <div id="ranktools">
+            <input
+              id="find"
+              type="search"
+              aria-label="Find within results"
+              placeholder="Find a title or ID…"
+            /><button id="nextMatch">Find ↓</button
+            ><button id="compare">Original</button>
+          </div>
+          <div id="hits"></div>
+          <div id="matchNote" role="status"></div>
+        </section>
+        <section>
+          <h2>
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="17" rx="3" />
+              <path d="m7 12 3 3 7-7" /></svg
+            ><span id="sideTitle">Related searches</span>
+          </h2>
+
+          <div id="probeBar" hidden>
+            <input
+              id="probe"
+              list="queries"
+              type="search"
+              placeholder="Check another query…"
+              aria-label="Check another query"
+            /><button id="check">Check</button>
+          </div>
+          <section id="modelBox" hidden aria-label="Cross-Encoder predictions">
+            <div class="ceHead">
+              <b>Cross-Encoder</b><span id="ceLabel"></span
+              ><span id="sampleCount"></span>
+            </div>
+            <p id="ceNote" role="status"></p>
+            <div id="modelRows"></div>
+            <small
+              >Top 10 · Expand to accept the order or reject its first change.
+              Both decisions add feedback.</small
+            >
+          </section>
+          <div id="inbox" hidden></div>
+          <p id="reviewHint" aria-live="polite"></p>
+          <div id="review"></div>
+          <button id="apply" disabled>Apply selected</button>
+        </section>
+      </div>
+      <footer>
+        <svg viewBox="0 0 24 24">
+          <path d="M5 3h14v13l-5 5H5zM14 21v-5h5M9 8h6M9 12h4" /></svg
+        ><input
+          id="message"
+          aria-label="Commit message"
+          placeholder="Describe this change"
+        /><button id="commit" class="primary" disabled>Commit</button>
+      </footer>
+    </article>
+    <div class="footnote">
+      <span id="hint"></span>
+      <details hidden>
+        <summary>Recent commits</summary>
+        <div id="history"></div>
+      </details>
+    </div>
+    <small id="source" hidden
+      >Review flags use labeled results only. The sample catalog uses Amazon
+      ESCI judgments via Metarank.</small
+    >
+  </main>
+  <dialog id="position">
+    <h2>Move to rank</h2>
+    <p id="movingTitle"></p>
+    <input
+      id="goRank"
+      aria-label="Target rank"
+      type="number"
+      min="1"
+      required
+    />
+    <div>
+      <button id="closeRank">Cancel</button
+      ><button class="primary" id="confirmRank">Move</button>
+    </div>
+  </dialog>
+  <dialog id="chooser">
+    <h2>Search model</h2>
+    <p id="activeModel"></p>
+    <label
+      >Source<select id="sourceType">
+        <option value="base">Base model</option>
+        <option value="saved">Saved SearchFix model</option>
+      </select></label
+    >
+    <label id="baseFields">Retrieval engine<select id="engine"></select></label>
+    <label id="savedFields" hidden
+      >Model folder<select id="savedModel"></select
+    ></label>
+    <label id="encFields" hidden
+      >Encoder · model ID or folder in encoders/<input
+        id="encoder"
+        value="sentence-transformers/all-MiniLM-L6-v2"
+    /></label>
+    <label id="docFields" hidden
+      >Document encoder<input
+        id="docEncoder"
+        value="sentence-transformers/all-MiniLM-L6-v2"
+    /></label>
+    <p id="engineHint"></p>
+    <p>
+      Switching saves the current workspace when a save path is set. Edits stay
+      separate. Return to Catalog to import products.
+    </p>
+    <p id="loadNote" role="status"></p>
+    <div>
+      <button id="cancelModel">Cancel</button
+      ><button id="useModel" class="primary">Use model</button>
+    </div>
+  </dialog>
+  <dialog id="analysis">
+    <h2>Evaluate &amp; export</h2>
+    <p id="analysisNote" role="status"></p>
+    <section id="reportBody" hidden>
+      <p id="reportSummary"></p>
+      <table>
+        <thead>
+          <tr>
+            <th>Top 10</th>
+            <th>Before</th>
+            <th>After</th>
+          </tr>
+        </thead>
+        <tbody id="measure"></tbody>
+      </table>
+      <p id="coverage"></p>
+      <details>
+        <summary id="lossTitle"></summary>
+        <div id="losses"></div>
+      </details>
+      <p id="risk"></p>
+      <label id="confirmBox"
+        ><input id="ack" type="checkbox" /> I reviewed these risks and want to
+        export this draft.</label
+      >
+      <label
+        >New folder under models/<input
+          id="modelName"
+          placeholder="shop-v1"
+          maxlength="64"
+      /></label>
+      <small
+        >Includes the local index, active workspace rules and any fitted
+        Cross-Encoder. Reload verifies every evaluated top ten. Live services
+        need a portable snapshot.</small
+      >
+    </section>
+    <div>
+      <button id="closeReport">Close</button
+      ><button id="exportModel" class="primary" hidden>Export model</button>
+    </div>
+  </dialog>
+  <dialog id="traffic">
+    <h2>Search logs</h2>
+    <p>
+      Upload a UTF-8 CSV with one product impression per row. Use catalog IDs,
+      ranks starting at 1 and 0 or 1 for events. Do not include personal data.
+    </p>
+    <pre>
+query,product_id,rank,clicked,purchased
+iphone 11 pro max,4334-e-1,2,1,1</pre>
+    <input type="file" id="logFile" accept=".csv" />
+    <p>
+      Logs stay in this session. Review and evaluation send queries to the
+      selected retriever. Clicks and purchases prioritize human review without
+      adding training labels.
+    </p>
+    <p id="trafficNote" role="status"></p>
+    <div id="priority"></div>
+    <div>
+      <button id="closeLogs">Close</button
+      ><button id="importLogs" class="primary">Analyze log</button>
+    </div>
+  </dialog>
+  <dialog id="data">
+    <h2>Add to catalog</h2>
+    <p>
+      Enter one title per line, or import a file. New items are appended to your
+      catalog.
+    </p>
+    <textarea
+      id="titles"
+      rows="6"
+      aria-label="Item titles"
+      placeholder="Wireless headphones&#10;Portable speaker"
+    ></textarea>
+    <details open>
+      <summary>Raw data format · UTF-8</summary>
+      <p>
+        One product per row. Only <b>title</b> is required. Use a unique
+        <b>id</b> to keep edits linked. Missing IDs are generated.
+      </p>
+      <select id="format" aria-label="Input format">
+        <option>CSV</option>
+        <option>JSON</option>
+        <option>TXT</option>
+      </select>
+      <pre id="example"></pre>
+      <a id="download">Download template</a>
+      <p>
+        Optional category for display. For review, provide source_query and
+        grade together. Use e (exact), s (substitute), c (complement) or i
+        (irrelevant).
+      </p>
+    </details>
+    <label id="importMode" hidden
+      >Import mode<select id="mode">
+        <option value="append">Append products</option>
+        <option value="replace">Replace catalog · fresh workspace only</option>
+      </select></label
+    >
+    <input
+      type="file"
+      id="file"
+      accept=".json,.txt,.csv"
+      aria-label="Import file"
+    />
+    <p id="warning" role="alert"></p>
+    <div>
+      <button id="cancel">Cancel</button
+      ><button id="insert" class="primary">Add items</button>
+    </div>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    function make(tag, text = "") {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      return el;
+    }
+    let state,
+      busy = false,
+      drag = null,
+      recent = [];
+    const selected = () =>
+      Array.from($("review").querySelectorAll("input:checked"), (x) => x.value);
+    function shortcut(name, q) {
+      const b = make("button", name);
+      b.onclick = () => {
+        $("query").value = q;
+        send("search");
+      };
+      b.setAttribute("aria-current", String(q === state.query));
+      return b;
+    }
+    const grade = {
+      e: "Exact",
+      s: "Substitute",
+      c: "Complement",
+      i: "Irrelevant",
+    };
+    let original = false,
+      match = -1,
+      extend;
+    function badge(text, kind = "") {
+      const b = make("span", text);
+      b.className = "badge " + kind;
+      return b;
+    }
+    function inbox(d, showDrafts = false) {
+      const panel = $("inbox");
+      panel.replaceChildren();
+      $("probeBar").hidden = true;
+      $("modelBox").hidden = true;
+      panel.hidden = false;
+      $("review").hidden = $("apply").hidden = true;
+      $("sideTitle").textContent = showDrafts
+        ? "Draft queries"
+        : "Needs review";
+      $("reviewHint").textContent = showDrafts
+        ? "Open a query to check your changes before committing."
+        : "The first result is not an exact match. Open a query and move an exact match up.";
+      if (!showDrafts && d.engines && d.engines.active !== "catalog") {
+        $("sideTitle").textContent = "Try a search";
+        $("reviewHint").textContent =
+          "Automatic catalog audit is off for this model. Search, move a result and check another query.";
+        for (const name of d.queries.slice(0, 10))
+          panel.append(shortcut(name, name));
+        return;
+      }
+      const filter = make("input");
+      filter.id = "queueFind";
+      filter.placeholder = "Filter queries…";
+      filter.type = "search";
+      filter.setAttribute("aria-label", "Filter queries");
+      const rows = make("div");
+      function fill() {
+        rows.replaceChildren();
+        const entries = showDrafts ? d.drafts.map((q) => [q]) : d.issues;
+        for (const [name, n, label] of entries) {
+          if (!name.toLowerCase().includes(filter.value.toLowerCase()))
+            continue;
+          const b = shortcut("", name),
+            t = make("span", name);
+          t.append(
+            make("small", showDrafts ? "Draft" : "#1 · " + grade[label]),
+          );
+          b.append(t, make("em", showDrafts ? "Open →" : "Exact #" + n + " →"));
+          rows.append(b);
+        }
+        if (!rows.children.length)
+          rows.append(
+            make(
+              "p",
+              filter.value
+                ? "No matching queries."
+                : showDrafts
+                  ? "No pending edits."
+                  : "No flagged searches.",
+            ),
+          );
+      }
+      filter.oninput = fill;
+      panel.append(filter, rows);
+      fill();
+      panel.scrollTop = 0;
+    }
+    function flash(index) {
+      extend(index + 1);
+      const row = $("hits").children[index];
+      $("hits").querySelector(".found")?.classList.remove("found");
+      row.classList.add("found");
+      row.scrollIntoView({ block: "nearest" });
+    }
+    $("find").oninput = () => {
+      match = -1;
+      $("matchNote").textContent = "";
+    };
+    $("nextMatch").onclick = () => {
+      const term = $("find").value.toLowerCase().trim();
+      if (!term) return $("find").focus();
+      const hits = displayHits(state);
+      const ids = hits.flatMap(([id, t], i) =>
+        (t + " " + id).toLowerCase().includes(term) ? [i] : [],
+      );
+      match = (match + 1) % Math.max(ids.length, 1);
+      $("matchNote").textContent = ids.length
+        ? match + 1 + " of " + ids.length + " matches"
+        : "No matches in this list.";
+      if (ids.length) flash(ids[match]);
+    };
+    $("find").onkeydown = (e) => {
+      if (e.key === "Enter") $("nextMatch").click();
+    };
+    $("compare").onclick = () => {
+      original = !original;
+      render(state, "compare");
+    };
+    const displayHits = (d) =>
+      original ? [...d.hits].sort((a, b) => a[2] - b[2]) : d.hits;
+    $("home").onclick = () => {
+      $("query").value = "";
+      send("search");
+    };
+    $("queue").onclick = () => {
+      if (state.query) $("home").click();
+      else {
+        inbox(state);
+        $("inbox").scrollIntoView({ block: "nearest" });
+      }
+    };
+    $("drafts").onclick = () => {
+      inbox(state, true);
+      $("inbox").scrollIntoView({ block: "nearest" });
+    };
+    let probe = "",
+      moveSource = 0;
+    $("check").onclick = () => {
+      if (!$("probe").value.trim()) return $("probe").focus();
+      probe = $("probe").value.trim().toLowerCase();
+      send("inspect");
+    };
+    $("probe").onkeydown = (e) => {
+      if (e.key === "Enter") $("check").click();
+    };
+    $("closeRank").onclick = () => $("position").close();
+    $("goRank").onkeydown = (e) => {
+      if (e.key === "Enter") $("confirmRank").click();
+    };
+    $("confirmRank").onclick = async () => {
+      if (!$("goRank").reportValidity()) return;
+      const to = Number($("goRank").value);
+      $("position").close();
+      if (await send("move", { rank: moveSource, to })) flash(to - 1);
+    };
+    let modelGeneration = 0,
+      timer;
+    function displayModel(d, result) {
+      const panel = $("modelRows");
+      const expanded = new Set(
+        Array.from(
+          panel.querySelectorAll("details[open]"),
+          (el) => el.dataset.name,
+        ),
+      );
+      const previousScroll = panel.scrollTop;
+      panel.replaceChildren();
+      const count = d.model.count;
+      $("sampleCount").textContent =
+        count + " " + (count === 1 ? "query" : "queries");
+      $("ceLabel").textContent =
+        count < 5 ? "Early preview" : "Selective transfer";
+      const msg = $("ceNote");
+      if (!count) {
+        msg.textContent =
+          "Move a search result to preview other queries. Catalog order does not train the model.";
+        return;
+      }
+      if (result.phase === "loading") {
+        msg.textContent = "Scoring other searches locally…";
+        return;
+      }
+      if (result.phase === "error") {
+        msg.textContent = "Preview unavailable · " + result.message;
+        return;
+      }
+      if (!["partial", "ready"].includes(result.phase)) return;
+      msg.textContent =
+        (result.abstain
+          ? "Not enough agreement. Original rankings kept."
+          : count < 5
+            ? "Provisional direction · " +
+              (5 - count) +
+              " more distinct " +
+              (count === 4 ? "query" : "queries") +
+              " for the three-way check."
+            : "Three-way agreement required for every promotion.") +
+        " · " +
+        result.ms +
+        " ms";
+      if (result.phase === "partial")
+        msg.textContent =
+          "Scored " + result.rows.length + " of " + result.total + " searches…";
+      if (
+        result.phase === "ready" &&
+        d.probe &&
+        !result.rows.some((x) => x.query === d.probe)
+      )
+        msg.textContent += " This query already has edits.";
+      if (!result.rows.length)
+        panel.append(make("p", "Check an unedited query above to preview it."));
+      for (const { query: name, titles, perm } of result.rows) {
+        const changes = perm.flatMap((k, i) => (k === i ? [] : [[k, i]]));
+        const row = make("details");
+        row.className = "forecast";
+        row.dataset.name = name;
+        row.open = expanded.has(name);
+        const heading = make("summary");
+        heading.append(
+          make("span", name),
+          badge(
+            titles.length < 2
+              ? "Too few results"
+              : changes.length
+                ? changes.length + " moved"
+                : "No change",
+            changes.length ? "rise" : "",
+          ),
+        );
+        row.append(heading);
+        if (titles.length > 1 && perm[0] === 0 && changes.length)
+          heading.firstChild.append(make("small", "No change at #1"));
+        const main = changes.find(([k, i]) => i < k);
+        if (main) {
+          const [k, i] = main;
+          heading.firstChild.append(
+            make("small", "#" + (k + 1) + " → #" + (i + 1) + " · " + titles[k]),
+          );
+        }
+        const all = make("div");
+        perm.forEach((k, i) => {
+          const line = make("div");
+          line.append(
+            make(
+              "b",
+              k === i ? "#" + (i + 1) : "#" + (k + 1) + " → #" + (i + 1),
+            ),
+            make("span", titles[k]),
+          );
+          if (k !== i) line.className = k > i ? "gain" : "loss";
+          all.append(line);
+        });
+        if (changes.length) {
+          const votes = make("footer");
+          votes.className = "votes";
+          for (const accept of [true, false]) {
+            const b = make("button", accept ? "Accept order" : "Reject change");
+            if (accept) b.className = "primary";
+            b.onclick = async () => {
+              if (await send("decision", { target: name, accept }))
+                $("status").textContent =
+                  (accept ? "Accepted · " : "Kept original · ") + name;
+            };
+            votes.append(b);
+          }
+          all.prepend(votes);
+        }
+        row.append(all);
+        panel.append(row);
+      }
+      panel.scrollTop = previousScroll;
+    }
+    function refreshModel(d) {
+      clearTimeout(timer);
+      const id = ++modelGeneration;
+      $("modelBox").hidden = !d.query || !d.model;
+      if ($("modelBox").hidden) return;
+      displayModel(d, d.model);
+      if (d.model.phase !== "loading") return;
+      const deliver = (result) => {
+        if (id === modelGeneration && state === d) displayModel(d, result);
+      };
+      const failed = (e) => deliver({ phase: "error", message: String(e) });
+      timer = setTimeout(async () => {
+        try {
+          // The portable HTML build injects a local ONNX worker.
+          if (d.model.sources) {
+            runBrowser(d.model, id, deliver, failed);
+            return;
+          }
+          while (id === modelGeneration) {
+            const result = await request({
+              action: "impact",
+              query: d.query,
+              version: d.version,
+            });
+            if (result.phase !== "loading") {
+              deliver(result);
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 140));
+          }
+        } catch (e) {
+          failed(e);
+        }
+      }, 130);
+    }
+
+    function render(d, action) {
+      state = d;
+      $("releaseBar").hidden = !d.engines;
+      $("scope").textContent = d.model
+        ? "Cross-Encoder · Top 10"
+        : "Exact edits only";
+      $("logs").textContent = d.logCount
+        ? "Review log (" + d.logCount + ")"
+        : "Search logs";
+      $("engineButton").hidden = !d.engines;
+      if (d.engines)
+        $("engineButton").textContent = "Model · " + d.engines.label + " ▾";
+      $("importMode").hidden = !d.engines;
+
+      if (action !== "compare") original = false;
+      match = -1;
+      $("find").value = "";
+      $("matchNote").textContent = "";
+      $("overview").hidden = !d.issues;
+      $("source").hidden = !d.queries?.length;
+      $("probeBar").hidden = !d.issues || !d.query;
+      refreshModel(d);
+      $("probe").value = d.probe || "";
+      $("inbox").hidden = true;
+      $("review").hidden = false;
+      $("sideTitle").textContent = "Search impact";
+      if (d.issues) {
+        $("size").textContent = d.total.toLocaleString("en-US");
+        $("queue").hidden = Boolean(
+          d.engines && d.engines.active !== "catalog",
+        );
+        $("pending").textContent = d.issues.length;
+        $("edits").textContent = d.drafts.length;
+        if (
+          action === "switch" ||
+          action === "add" ||
+          $("queries").children.length !== d.queries.length
+        )
+          $("queries").replaceChildren(
+            ...d.queries.map((q) => new Option(q, q)),
+          );
+      }
+      $("compare").hidden = !d.query;
+      $("compare").textContent = original ? "Back to edits" : "Original";
+      $("compare").setAttribute("aria-pressed", String(original));
+      $("compare").disabled =
+        !original && !d.hits.some((x, i) => x[2] !== i + 1);
+      const q = d.query,
+        pane = $("hits"),
+        scroll = pane.scrollTop;
+      $("query").value = q;
+      $("title").textContent = q || "Product catalog";
+      $("count").textContent =
+        (q ? "Results" : "Catalog") +
+        " · " +
+        d.hits.length.toLocaleString("en-US");
+      $("guide").textContent = original
+        ? "Original search order · Read only"
+        : q
+          ? "Drag to reorder or click a rank to move directly."
+          : d.editable
+            ? "Drag to set catalog order. Search to edit a specific ranking."
+            : "Search to edit a ranking.";
+      $("watch").replaceChildren(
+        shortcut("All items", ""),
+        ...[
+          ...new Set([
+            ...(d.watch.includes("iphone 11 pro max unlocked")
+              ? ["iphone 11 pro max"]
+              : []),
+            ...d.watch,
+            ...recent,
+          ]),
+        ]
+          .slice(0, 3)
+          .map((w) => shortcut(w, w)),
+      );
+      $("add").hidden = !d.editable;
+      const all = displayHits(d);
+      const issue = d.issues?.find(([name]) => name === q);
+      if (issue && !original) {
+        const jump = make("button", "Jump to exact #" + issue[1] + " ↓");
+        jump.onclick = () => flash(issue[1] - 1);
+        jump.style.padding = "3px 6px";
+        $("guide").append(" ", jump);
+      }
+      if (!original && q && d.labels && d.hits.length) {
+        const first = d.hits[0],
+          base = d.hits.find((x) => x[2] === 1);
+        if (
+          first !== base &&
+          d.labels[base[0]] === "e" &&
+          d.labels[first[0]] !== "e"
+        ) {
+          const risk = make(
+            "small",
+            d.labels[first[0]]
+              ? "An exact match lost first place."
+              : "The new first result has no rating. The original was exact.",
+          );
+          risk.style.color = "#a03530";
+          $("guide").append(risk);
+        }
+      }
+      const previous = pane.children.length;
+      pane.replaceChildren();
+      let loaded = 0;
+      extend = (end) => {
+        const list = document.createDocumentFragment();
+        const start = loaded;
+        loaded = Math.min(all.length, end);
+        if (start >= loaded) {
+          loaded = start;
+          return;
+        }
+        all.slice(start, loaded).forEach(([id, label, orig], offset) => {
+          const i = start + offset;
+          const row = make("div"),
+            info = make("div"),
+            title = make("span", label || id);
+          row.className = "row";
+          if (orig > i + 1) title.className = "marked";
+          const displayId = /^item-[a-f0-9-]{36}$/.test(id)
+            ? id.slice(0, 13)
+            : id;
+          const detail = make("small", displayId);
+          title.title = label;
+          if (d.categories?.[i]) detail.append(badge(d.categories[i]));
+          const g = d.labels?.[id];
+          if (grade[g]) detail.append(badge(grade[g], g));
+          if (q && orig !== i + 1)
+            detail.append(
+              badge(
+                "#" + orig + " → #" + (i + 1),
+                orig > i + 1 ? "rise" : "fall",
+              ),
+            );
+          info.append(title, detail);
+          if (!original && (q || d.editable)) {
+            const grip = make("button", "⠿");
+            grip.className = "grip";
+            grip.title = "Drag or use arrow keys";
+            grip.setAttribute("aria-label", "Move " + (label || id));
+            grip.onkeydown = async (e) => {
+              const step = {
+                ArrowUp: -1,
+                ArrowDown: 1,
+                Home: -i,
+                End: d.hits.length - i - 1,
+              }[e.key];
+              if (step === undefined) return;
+              e.preventDefault();
+              const to = i + step;
+              if (
+                to >= 0 &&
+                to < d.hits.length &&
+                to !== i &&
+                (await send("move", { rank: i + 1, to: to + 1 }))
+              ) {
+                extend(to + 1);
+                pane.children[to].querySelector("button").focus();
+              }
+            };
+            row.classList.add("movable");
+            row.onpointerdown = (e) => startDrag(e, row, i);
+            row.append(grip);
+          }
+          const number = make("b", i + 1);
+          if (!original && (q || d.editable)) {
+            number.setAttribute("role", "button");
+            number.tabIndex = 0;
+            number.title = "Move to rank";
+            number.setAttribute(
+              "aria-label",
+              "Move rank " + (i + 1) + " to a position",
+            );
+            number.onpointerdown = (e) => e.stopPropagation();
+            number.onclick = () => {
+              moveSource = i + 1;
+              $("movingTitle").textContent = label;
+              $("goRank").max = all.length;
+              $("goRank").value = i + 1;
+              $("position").showModal();
+              $("goRank").select();
+            };
+            number.onkeydown = (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                number.click();
+              }
+            };
+          }
+          row.append(number, info);
+          list.append(row);
+        });
+        pane.append(list);
+      };
+      extend(
+        action === "search" || action === "add" ? 80 : Math.max(80, previous),
+      );
+      pane.onscroll = () => {
+        if (
+          !drag &&
+          pane.scrollTop + pane.clientHeight > pane.scrollHeight - 450
+        )
+          extend(loaded + 80);
+      };
+      if (!d.hits.length)
+        pane.append(
+          make(
+            "p",
+            q
+              ? "No matches. Try another search."
+              : d.editable
+                ? "Add your first item."
+                : "Enter a query to search this provider.",
+          ),
+        );
+
+      pane.scrollTop = action === "search" || action === "add" ? 0 : scroll;
+      $("review").replaceChildren();
+      if (!q) {
+        const choices = [...new Set([...recent, ...d.watch])];
+        $("review").append(
+          make(
+            "p",
+            choices.length
+              ? "Try a search to start editing."
+              : "Enter a query above to start editing.",
+          ),
+        );
+        choices.forEach((w) => $("review").append(shortcut(w, w)));
+      }
+      const suggestions = q ? d.review.filter((r) => r.state === "apply") : [];
+      function updateApply() {
+        const n = selected().length;
+        const button = $("apply");
+        button.hidden = !suggestions.length;
+        button.disabled = !n;
+        button.textContent =
+          suggestions.length === 1
+            ? "Apply suggestion"
+            : n
+              ? "Apply selected (" + n + ")"
+              : "Apply selected";
+        $("reviewHint").textContent = !q
+          ? ""
+          : !suggestions.length
+            ? d.dirty
+              ? "No pending suggestions. Commit to confirm your edits."
+              : "Drag a result to see whether the change fits other searches."
+            : !n
+              ? "Check a suggested search to enable Apply."
+              : n === 1
+                ? "One search selected. Apply to add it to your draft."
+                : n + " searches selected. Apply to add them to your draft.";
+      }
+      const cards = [
+        ...suggestions,
+        ...(q ? d.review.filter((r) => r.state !== "apply") : []),
+      ];
+      if (d.probe)
+        cards.sort(
+          (a, b) => Number(b.query === d.probe) - Number(a.query === d.probe),
+        );
+      for (const r of cards) {
+        const row = make("label"),
+          info = make("div", r.query);
+        row.className = "row";
+        row.dataset.state = r.state;
+        row.dataset.probe = String(r.query === d.probe);
+        if (r.state === "apply") {
+          const c = make("input");
+          c.type = "checkbox";
+          c.value = r.query;
+          c.checked = suggestions.length === 1;
+          c.setAttribute("aria-label", "Select " + r.query);
+          c.onchange = updateApply;
+          row.append(c);
+        }
+        if (r.changes?.length) {
+          const [rank, old, next] = r.changes[0];
+          const prior = make("small", "Before #" + rank + " · " + old),
+            after = make(
+              "small",
+              (r.state === "apply" ? "Proposed" : "Now") +
+                " #" +
+                rank +
+                " · " +
+                next,
+            );
+          prior.className = "prior";
+          after.className = "after";
+          info.append(prior, after);
+          if (r.changes.length > 1) {
+            const more = make("details");
+            more.append(make("summary", "More changes"));
+            for (const [k, a, b] of r.changes.slice(1))
+              more.append(make("small", "#" + k + " · " + a + " → " + b));
+            info.append(more);
+          }
+        } else
+          info.append(
+            make(
+              "small",
+              (r.state === "hold" ? "Keep #1 · " : "#1 · ") + r.top[0],
+            ),
+          );
+        if (r.query !== q) {
+          const jump = shortcut("Open", r.query);
+          jump.className = "jump";
+          info.append(jump);
+        }
+        row.append(
+          info,
+          make(
+            "b",
+            {
+              apply: "Suggested",
+              hold: "Hold",
+              draft: "Draft",
+              protected: "Saved",
+              ambiguous: "Review",
+              unchanged: "Unchanged",
+            }[r.state] || r.state,
+          ),
+        );
+        $("review").append(row);
+      }
+      updateApply();
+      if (!q && d.issues) inbox(d);
+      if (q && d.issues) {
+        const edited = d.hits.filter((x, i) => x[2] !== i + 1).length;
+        const info = make(
+          "div",
+          edited +
+            " moved · " +
+            suggestions.length +
+            " suggested · " +
+            d.review.filter((x) => x.state === "hold").length +
+            " on hold",
+        );
+        info.className = "stats";
+        $("review").prepend(info);
+        if (!d.review.length)
+          $("review").append(make("p", "No related searches yet."));
+      }
+      $("review").scrollTop = 0;
+      $("commit").disabled = $("discard").disabled = !d.dirty;
+      $("rollback").disabled = d.dirty || !d.history.length;
+      $("save").hidden = !d.save;
+      $("hint").textContent = d.save
+        ? "Save to keep your catalog and edits. Discard and Undo commit affect search rankings only."
+        : "Edits are kept in this session.";
+      $("history").parentElement.hidden = !d.history.length;
+      $("history").replaceChildren(
+        ...d.history.map((t) => make("small", "✓ " + t)),
+      );
+      $("status").className = d.dirty ? "draft" : "";
+      $("status").textContent = original
+        ? "Viewing original"
+        : action === "save"
+          ? "Saved"
+          : action === "add"
+            ? "Items added"
+            : d.dirty
+              ? "Uncommitted edits"
+              : action === "move"
+                ? "Catalog reordered"
+                : d.history.length
+                  ? "Committed"
+                  : "Ready";
+    }
+
+    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : 210;
+    function startDrag(e, row, i) {
+      if (
+        busy ||
+        drag ||
+        e.button !== 0 ||
+        !e.isPrimary ||
+        (e.pointerType === "touch" && !e.target.closest(".grip"))
+      )
+        return;
+      const pane = $("hits"),
+        rect = row.getBoundingClientRect();
+      e.preventDefault();
+      pane.setPointerCapture(e.pointerId);
+      const floating = row.cloneNode(true);
+      floating.className = "row floating";
+      floating.setAttribute("aria-hidden", "true");
+      Object.assign(floating.style, {
+        left: rect.left + "px",
+        top: "0",
+        width: rect.width + "px",
+        height: rect.height + "px",
+      });
+      document.body.append(floating);
+      document.body.classList.add("moving");
+      row.classList.add("slot");
+      const rows = [...pane.children];
+      const centers = rows.map(
+        (r) =>
+          r.getBoundingClientRect().top -
+          pane.getBoundingClientRect().top +
+          pane.scrollTop +
+          r.offsetHeight / 2,
+      );
+      const d = (drag = {
+        id: e.pointerId,
+        from: i,
+        to: i,
+        row,
+        floating,
+        rows,
+        y: e.clientY,
+        offset: e.clientY - rect.top,
+      });
+      function frame() {
+        if (d !== drag) return;
+        const box = pane.getBoundingClientRect();
+        const edge = Math.min(50, box.height / 5);
+        const v =
+          Math.max(0, d.y - box.bottom + edge) -
+          Math.max(0, box.top + edge - d.y);
+        if (v && Math.abs(d.y - e.clientY) > 4)
+          pane.scrollTop += Math.max(-15, Math.min(15, v * 0.24));
+        if (
+          v > 0 &&
+          pane.scrollTop + box.height >= pane.scrollHeight - 120 &&
+          rows.length < state.hits.length
+        ) {
+          extend(rows.length + 50);
+          for (let k = rows.length; k < pane.children.length; k++) {
+            const r = pane.children[k];
+            rows.push(r);
+            centers.push(
+              r.getBoundingClientRect().top -
+                box.top +
+                pane.scrollTop +
+                r.offsetHeight / 2,
+            );
+          }
+        }
+        const y = d.y - d.offset;
+        floating.style.transform = "translate3d(0," + y + "px,0) scale(1.012)";
+        const center = y + rect.height / 2 - box.top + pane.scrollTop;
+        let dest = i;
+        while (
+          dest < rows.length - 1 &&
+          center > (centers[dest] + centers[dest + 1]) / 2
+        )
+          dest++;
+        while (dest > 0 && center < (centers[dest] + centers[dest - 1]) / 2)
+          dest--;
+        if (dest !== d.to) {
+          const visible = rows.filter(
+            (r, k) =>
+              centers[k] > pane.scrollTop - 300 &&
+              centers[k] < pane.scrollTop + box.height + 300,
+          );
+          const before = visible.map((r) => r.getBoundingClientRect().top);
+          row.remove();
+          pane.insertBefore(row, pane.children[dest] || null);
+          d.to = dest;
+          visible.forEach((r, k) => {
+            r.getAnimations().forEach((a) => a.cancel());
+            const dy = before[k] - r.getBoundingClientRect().top;
+            if (dy && r !== row)
+              r.animate(
+                [
+                  { transform: "translateY(" + dy + "px)" },
+                  { transform: "translateY(0)" },
+                ],
+                { duration, easing: "cubic-bezier(.2,.8,.2,1)" },
+              );
+          });
+          for (const r of visible)
+            r.querySelector("b").textContent =
+              Array.prototype.indexOf.call(pane.children, r) + 1;
+          floating.querySelector("b").textContent = dest + 1;
+        }
+        d.frame = requestAnimationFrame(frame);
+      }
+      d.frameFn = frame;
+      frame();
+    }
+    async function finish(cancel) {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      cancelAnimationFrame(d.frame);
+      const pane = $("hits");
+      if (pane.hasPointerCapture(d.id)) pane.releasePointerCapture(d.id);
+      document.body.classList.remove("moving");
+      if (cancel) {
+        d.floating.remove();
+        render(state, "cancel");
+        return;
+      }
+      busy = true;
+      const y = d.row.getBoundingClientRect().top;
+      await d.floating.animate(
+        [
+          { transform: d.floating.style.transform },
+          { transform: "translateY(" + y + "px)" },
+        ],
+        { duration: duration * 0.65, easing: "ease-out", fill: "forwards" },
+      ).finished;
+      d.floating.remove();
+      d.row.classList.remove("slot");
+      busy = false;
+      if (d.from !== d.to)
+        await send("move", { rank: d.from + 1, to: d.to + 1 });
+    }
+    $("hits").onpointermove = (e) => {
+      if (drag && e.pointerId === drag.id) drag.y = e.clientY;
+    };
+    $("hits").onpointerup = (e) => {
+      if (drag && e.pointerId === drag.id) {
+        drag.y = e.clientY;
+        cancelAnimationFrame(drag.frame);
+        drag.frameFn();
+        finish(false);
+      }
+    };
+    $("hits").onlostpointercapture = $("hits").onpointercancel = () =>
+      finish(true);
+    window.addEventListener("blur", () => finish(true));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") finish(true);
+    });
+    function csv(text) {
+      const rows = [];
+      let value = "",
+        row = [],
+        quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"') {
+          if (quoted && text[i + 1] === '"') {
+            value += '"';
+            i++;
+          } else quoted = !quoted;
+        } else if (!quoted && (ch === "," || ch === "\n" || ch === "\r")) {
+          row.push(value);
+          value = "";
+          if (ch !== ",") {
+            if (row.some((v) => v.trim())) rows.push(row);
+            row = [];
+          }
+        } else value += ch;
+      }
+      if (quoted) throw Error("Unclosed CSV quote");
+      if (row.length || value) rows.push([...row, value]);
+      const keys = (rows.shift() || []).map((v) => v.trim().toLowerCase());
+      if (!keys.includes("title")) throw Error("CSV requires a title column.");
+      return rows.map((r) => ({
+        id: r[keys.indexOf("id")],
+        title: r[keys.indexOf("title")],
+        category: r[keys.indexOf("category")],
+        source_query: r[keys.indexOf("source_query")],
+        grade: r[keys.indexOf("grade")],
+      }));
+    }
+    const lines = (s) =>
+      s
+        .split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+    const sampleRows = [
+      {
+        id: "P001",
+        title: "Wireless headphones",
+        category: "Audio",
+        source_query: "headphones",
+        grade: "e",
+      },
+      {
+        id: "P002",
+        title: "Headphones case",
+        category: "Audio",
+        source_query: "headphones",
+        grade: "c",
+      },
+    ];
+    $("format").onchange = () => {
+      const fmt = $("format").value;
+      const data =
+        fmt === "CSV"
+          ? [Object.keys(sampleRows[0]), ...sampleRows.map(Object.values)]
+              .map((x) => x.join(","))
+              .join("\n")
+          : fmt === "JSON"
+            ? JSON.stringify(sampleRows, null, 2)
+            : sampleRows.map((x) => x.title).join("\n");
+      $("example").textContent = data;
+      $("download").href =
+        "data:text/plain;charset=utf-8," + encodeURIComponent(data);
+      $("download").download = "products." + fmt.toLowerCase();
+    };
+    $("format").onchange();
+    function configure() {
+      const saved = $("sourceType").value === "saved",
+        k = $("engine").value,
+        registered = state.engines.registered.includes(k);
+      const needs =
+        !saved &&
+        !registered &&
+        [
+          "bert",
+          "sentence_transformer",
+          "hybrid",
+          "two_tower",
+          "faiss",
+          "qdrant",
+        ].includes(k);
+      $("baseFields").hidden = saved;
+      $("savedFields").hidden = !saved;
+      $("encFields").hidden = !needs;
+      $("docFields").hidden = !needs || k !== "two_tower";
+      $("useModel").textContent =
+        saved && $("savedModel").value === "browse" ? "Browse…" : "Use model";
+      $("engineHint").textContent = saved
+        ? "Choose a trusted save_pretrained folder containing model.json and its index. Saved models use their own products. Folders under models/ are listed automatically."
+        : registered
+          ? "Local example in connections.py. LangChain and LlamaIndex wrap catalog BM25. Custom provider uses token overlap."
+          : needs
+            ? "The first run may download weights and index all products. Two towers must have matching dimensions."
+            : k === "elasticsearch"
+              ? "Uses SEARCHFIX_ES_URL and SEARCHFIX_ES_INDEX. Product IDs must match the existing index."
+              : ["provider", "langchain", "llamaindex"].includes(k)
+                ? "Register this adapter in connections.py before use."
+                : "Uses the current catalog. Cross-Encoder previews run separately.";
+      $("loadNote").textContent = "";
+    }
+    $("engineButton").onclick = () => {
+      const e = state.engines;
+      $("activeModel").textContent = "Current · " + e.label;
+      $("engine").replaceChildren(
+        ...Object.entries(e.options).map(([k, v]) => new Option(v, k)),
+      );
+      $("savedModel").replaceChildren(
+        new Option("Browse this computer…", "browse"),
+        ...e.saved.map((k) => new Option(k.slice(6), k)),
+      );
+      $("engine").value = e.options[e.active] ? e.active : "catalog";
+      $("sourceType").value = "base";
+      configure();
+      $("chooser").showModal();
+    };
+    for (const k of ["sourceType", "engine", "savedModel"])
+      $(k).onchange = configure;
+    $("cancelModel").onclick = () => $("chooser").close();
+    $("useModel").onclick = async () => {
+      const engine =
+        $("sourceType").value === "saved"
+          ? $("savedModel").value
+          : $("engine").value;
+      const settings = $("encFields").hidden
+        ? {}
+        : {
+            encoder: $("encoder").value.trim(),
+            document: $("docFields").hidden ? "" : $("docEncoder").value.trim(),
+          };
+      $("loadNote").textContent =
+        engine === "browse"
+          ? "Choose a folder in the system window…"
+          : "Loading model and catalog…";
+      $("useModel").disabled = $("cancelModel").disabled = true;
+      if (await send("switch", { engine, settings })) $("chooser").close();
+      else $("loadNote").textContent = $("status").textContent;
+      $("useModel").disabled = $("cancelModel").disabled = false;
+    };
+    $("add").onclick = () => {
+      $("warning").textContent = "";
+      $("data").showModal();
+    };
+    $("cancel").onclick = () => $("data").close();
+    $("insert").onclick = async () => {
+      $("insert").disabled = true;
+      try {
+        const file = $("file").files[0];
+        let rows = lines($("titles").value);
+        if (file) {
+          const text = (await file.text()).replace(/^\uFEFF/, "");
+          const parsed = /\.json$/i.test(file.name)
+            ? JSON.parse(text)
+            : /\.csv$/i.test(file.name)
+              ? csv(text)
+              : lines(text);
+          if (!Array.isArray(parsed)) throw Error("Expected an array.");
+          rows = rows.concat(parsed);
+        }
+        if (!rows.length) throw Error("Enter at least one title.");
+        const items = rows.map((r) => {
+          const title = typeof r === "string" ? r : r?.title;
+          if (typeof title !== "string" || !title.trim())
+            throw Error("Every item needs a title.");
+          const grade = String(r.grade ?? "")
+              .trim()
+              .toLowerCase(),
+            source_query = String(r.source_query ?? "")
+              .trim()
+              .toLowerCase();
+          if (
+            Boolean(grade) !== Boolean(source_query) ||
+            (grade && !["e", "s", "c", "i"].includes(grade))
+          )
+            throw Error("Provide source_query with grade e, s, c or i.");
+          return {
+            ...(grade ? { grade, source_query } : {}),
+            ...(String(r.category ?? "").trim()
+              ? { category: String(r.category).trim() }
+              : {}),
+            id: String(r.id ?? "").trim() || "item-" + crypto.randomUUID(),
+            title: title.trim(),
+          };
+        });
+        const replace = $("mode").value === "replace";
+        if (
+          replace &&
+          !confirm(
+            "Replace the entire catalog with " + items.length + " products?",
+          )
+        )
+          return;
+        if (await send("add", { items, replace })) {
+          $("mode").value = "append";
+          $("data").close();
+          $("titles").value = "";
+          $("file").value = "";
+        }
+      } catch (e) {
+        $("warning").textContent = e.message;
+      } finally {
+        $("insert").disabled = false;
+      }
+    };
+    function linkedQuery(parent, r, detail) {
+      const b = shortcut(r.query, r.query);
+      b.append(make("small", detail));
+      b.addEventListener("click", () => parent.close());
+      return b;
+    }
+    function showQueue() {
+      $("priority").replaceChildren(
+        ...(state.active || []).map((r) =>
+          linkedQuery(
+            $("traffic"),
+            r,
+            r.views +
+              " impressions · " +
+              r.clicks +
+              " clicks · " +
+              r.orders +
+              " purchases · uncertainty " +
+              r.uncertainty +
+              (r.disagreement == null ? "" : " · vote split " + r.disagreement),
+          ),
+        ),
+      );
+      $("trafficNote").textContent = state.logCount
+        ? state.active.length +
+          " unedited queries prioritized by exposure, lower-rank engagement, rank uncertainty and model disagreement."
+        : "";
+    }
+    async function prioritize() {
+      if (!state.logCount || busy) return;
+      $("trafficNote").textContent =
+        "Scoring up to 30 queries for model disagreement…";
+      busy = true;
+      $("importLogs").disabled = $("closeLogs").disabled = true;
+      try {
+        const r = await request({
+          action: "prioritize",
+          version: state.version,
+          query: state.query,
+        });
+        state.active = r.active;
+        showQueue();
+      } catch (e) {
+        $("trafficNote").textContent = e.message;
+      } finally {
+        busy = false;
+        $("importLogs").disabled = $("closeLogs").disabled = false;
+      }
+    }
+    $("traffic").oncancel = (e) => {
+      if (busy) e.preventDefault();
+    };
+    $("logs").onclick = () => {
+      showQueue();
+      $("traffic").showModal();
+      prioritize();
+    };
+    $("closeLogs").onclick = () => $("traffic").close();
+    $("importLogs").onclick = async () => {
+      const f = $("logFile").files[0];
+      if (!f) {
+        $("trafficNote").textContent = "Choose a CSV file.";
+        return;
+      }
+      $("importLogs").disabled = true;
+      try {
+        if (await send("logs", { csv: await f.text() })) {
+          showQueue();
+          await prioritize();
+        } else $("trafficNote").textContent = $("status").textContent;
+      } finally {
+        $("importLogs").disabled = false;
+      }
+    };
+    function exportState() {
+      $("exportModel").disabled =
+        !$("modelName").value.trim() ||
+        (!$("confirmBox").hidden && !$("ack").checked);
+    }
+    $("modelName").oninput = $("ack").onchange = exportState;
+    $("closeReport").onclick = () => $("analysis").close();
+    $("analysis").oncancel = (e) => {
+      if (busy) e.preventDefault();
+    };
+    async function reportAction(action, extra, done) {
+      if (busy) return;
+      busy = true;
+      $("closeReport").disabled = $("exportModel").disabled = true;
+      const note = $("analysisNote");
+      note.className = "";
+      note.textContent =
+        action === "evaluate"
+          ? "Checking labeled, visited and logged queries. This may take a few minutes…"
+          : "Saving and verifying the reloaded model…";
+      try {
+        const r = await request({
+          action,
+          version: state.version,
+          query: state.query,
+          ...extra,
+        });
+        note.textContent = "";
+        done(r);
+      } catch (e) {
+        note.textContent = e.message;
+      } finally {
+        busy = false;
+        $("closeReport").disabled = false;
+        exportState();
+      }
+    }
+    $("evaluate").onclick = () => {
+      if (busy) return;
+      $("reportBody").hidden = $("exportModel").hidden = true;
+      $("ack").checked = false;
+      $("analysis").showModal();
+      reportAction("evaluate", {}, (r) => {
+        $("reportBody").hidden = $("exportModel").hidden = false;
+        const a = r.all,
+          u = r.unseen;
+        $("reportSummary").textContent =
+          a.total +
+          " queries · " +
+          a.changed +
+          " rankings changed · " +
+          a.top +
+          " new first results · " +
+          a.improved +
+          " improved · " +
+          a.degraded +
+          " declined by NDCG";
+        const table = $("measure");
+        table.replaceChildren();
+        for (const [name, data] of [
+          ["All", a],
+          ["Unedited", u],
+        ]) {
+          for (const [i, metric] of ["NDCG", "MRR"].entries()) {
+            const tr = make("tr");
+            tr.append(
+              make("th", name + " · " + metric + " (" + data.graded + ")"),
+            );
+            for (const k of ["before", "after"])
+              tr.append(make("td", data[k] ? data[k][i].toFixed(4) : "—"));
+            table.append(tr);
+          }
+        }
+        $("coverage").textContent =
+          (100 * a.coverage).toFixed(1) +
+          "% of displayed results judged. Unjudged items score zero. Queries without positive judgments have no quality score.";
+        $("lossTitle").textContent = "Review changes · largest losses first";
+        $("losses").replaceChildren(
+          ...r.rows
+            .filter((x) => x.changed)
+            .map((x) =>
+              linkedQuery(
+                $("analysis"),
+                x,
+                x.delta == null ? "Unscored" : "Δ NDCG " + x.delta.toFixed(4),
+              ),
+            ),
+        );
+        $("risk").textContent = [
+          r.early
+            ? "Fewer than five edited queries. Transfer is provisional."
+            : "",
+          a.degraded ? a.degraded + " queries lost NDCG." : "",
+          !a.graded ? "No quality labels available." : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        $("confirmBox").hidden = !$("risk").textContent;
+      });
+    };
+    $("exportModel").onclick = () =>
+      reportAction(
+        "export",
+        { name: $("modelName").value.trim(), confirm: $("ack").checked },
+        (r) => {
+          state.engines = r.engines;
+          $("analysisNote").className = "ok";
+          $("analysisNote").textContent =
+            "Saved models/" +
+            $("modelName").value.trim() +
+            " · " +
+            r.verified +
+            " rankings verified. Open it under Model → Saved SearchFix model.";
+          $("exportModel").hidden = $("reportBody").hidden = true;
+        },
+      );
+    async function request(payload) {
+      const res = await fetch("/edit", {
+        method: "POST",
+        headers: {
+          "X-Studio": location.hash.slice(1),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      const d = await res.json();
+      if (!res.ok) throw Error(d.error);
+      return d;
+    }
+    async function send(action, extra = {}) {
+      if (busy || drag || (!state && action !== "search")) return false;
+      clearTimeout(timer);
+      modelGeneration++;
+      busy = true;
+      $("probe").disabled = $("check").disabled = $("evaluate").disabled = true;
+      const query = action === "search" ? $("query").value.trim() : state.query;
+      $("status").textContent = "Working…";
+      try {
+        const response = await request({
+          action,
+          version: state?.version,
+          query,
+          recent,
+          probe: action === "search" || action === "add" ? "" : probe,
+          ...extra,
+        });
+        if (action === "switch" || extra.replace) recent = [];
+        if (response.issues && response.query)
+          recent = [
+            response.query,
+            ...recent.filter((x) => x !== response.query),
+          ].slice(0, 6);
+        probe = response.probe || "";
+        render(response, action);
+        if (action === "switch")
+          $("status").textContent = "Using " + response.engines.label;
+        if (action === "inspect")
+          $("status").textContent = "Checked · " + probe;
+        if (action === "apply")
+          $("status").textContent =
+            "Added to draft · " + extra.queries.join(", ");
+        if (action === "commit") $("message").value = "";
+        return true;
+      } catch (e) {
+        if (state) render(state, "cancel");
+        $("status").className = "error";
+        $("status").textContent = $("warning").textContent = e.message;
+        return false;
+      } finally {
+        busy = false;
+        $("probe").disabled =
+          $("check").disabled =
+          $("evaluate").disabled =
+            false;
+      }
+    }
+    document.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      send("search");
+    };
+    $("query").oninput = () => {
+      if (!$("query").value) send("search");
+    };
+    for (const a of ["discard", "rollback", "save"])
+      $(a).onclick = () => send(a);
+    $("commit").onclick = () => send("commit", { message: $("message").value });
+    $("apply").onclick = () => send("apply", { queries: selected() });
+    send("search");
+  </script>
+</html>

@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>SearchFix · Three search stories</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e8edf5;
+      color: #172f52;
+      font:
+        16px/1.48 Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Arial,
+        sans-serif;
+    }
+    header {
+      background: #193e77;
+      color: white;
+    }
+    nav,
+    main {
+      width: min(1020px, 94%);
+      margin: auto;
+    }
+    nav,
+    .line,
+    .tabs,
+    .actions,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    nav {
+      height: 66px;
+    }
+    nav img {
+      width: 142px;
+    }
+    nav span {
+      font-size: 14px;
+      color: #d3e4ff;
+    }
+    nav b {
+      margin-left: auto;
+      color: #beffe9;
+      font-size: 13px;
+    }
+    button {
+      border: 0;
+      border-radius: 9px;
+      background: #ebf2fe;
+      line-height: 1.45;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      color: #1d54b2;
+      padding: 11px 15px;
+      cursor: pointer;
+    }
+    button:hover {
+      filter: brightness(0.96);
+    }
+    button:focus-visible {
+      outline: 3px solid #82a5ff;
+      outline-offset: 2px;
+    }
+    .tabs {
+      padding: 23px 0 0;
+      gap: 6px;
+    }
+    .tabs button {
+      flex: 1;
+      background: #d4dfef;
+      color: #495e7c;
+      padding: 16px 4px;
+      border-radius: 13px 13px 0 0;
+      font-size: 16px;
+    }
+    .tabs button[aria-pressed="true"] {
+      background: #fffef9;
+      color: #164797;
+      box-shadow: 0 -3px #316bce;
+    }
+    .tabs i {
+      margin-right: 8px;
+      color: #4c72b0;
+    }
+    article {
+      position: relative;
+      padding: 32px 4%;
+      background-color: #fffef9;
+      background-image: radial-gradient(#dbe2ed 0.7px, transparent 0.85px);
+      background-size: 19px 19px;
+      box-shadow:
+        0 3px 12px #14366a10,
+        0 4px 0 -1px white,
+        0 5px 0 -1px #cfdaeb;
+      border-radius: 0 0 7px 7px;
+    }
+    article:before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 5%;
+      width: 22px;
+      height: 37px;
+      background: #ef9476;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 32px);
+      line-height: 1.18;
+      letter-spacing: -0.8px;
+      margin: 0 26px 7px 0;
+    }
+    p {
+      margin: 0;
+      color: #526580;
+    }
+    small,
+    summary,
+    #source {
+      font-size: 13px;
+      color: #526580;
+    }
+    .actions {
+      margin: 22px 0 18px;
+      flex-wrap: wrap;
+    }
+    .primary,
+    button.active {
+      background: #225cbe;
+      color: white;
+    }
+    #step {
+      margin-left: auto;
+      color: #486486;
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5%;
+      margin-top: 24px;
+    }
+    section {
+      min-width: 0;
+    }
+    h2 {
+      display: inline;
+      font-size: 19px;
+      line-height: 1.6;
+      letter-spacing: -0.4px;
+      background: linear-gradient(transparent 53%, #ffec98 53%);
+    }
+    section + section h2 {
+      background: linear-gradient(transparent 53%, #afecd8 53%);
+    }
+    .row {
+      border-top: 1px solid #d8e1ed;
+      padding: 12px 0;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+    .row > div {
+      flex: 1;
+    }
+    .row:first-of-type {
+      margin-top: 12px;
+    }
+    .row strong {
+      font-size: 15px;
+    }
+    .rank {
+      flex: none;
+      border-radius: 55% 45% 53% 47%;
+      border: 1.5px solid #2662bd;
+      color: #2662bd;
+      min-width: 28px;
+      height: 28px;
+      text-align: center;
+      font: italic bold 17px/26px Georgia;
+    }
+    small {
+      display: block;
+      margin-top: 4px;
+    }
+    .up,
+    .change {
+      color: #007557;
+    }
+    .up {
+      background: #e2f7ed;
+      padding: 0 2px;
+    }
+    .hold {
+      color: #93550b;
+    }
+    .topic {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topic span {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .answer {
+      border-left: 3px solid #6994ce;
+      padding: 8px 12px;
+      margin-top: 12px;
+      font-size: 15px;
+      background: #edf4ff;
+      color: #194888;
+    }
+    #source {
+      border-top: 1px solid #d8e1ed;
+      margin-top: 18px;
+      padding-top: 14px;
+    }
+    details {
+      margin: 22px 0 38px;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    details p {
+      margin: 10px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #2457a8;
+    }
+    a {
+      color: #2254a4;
+    }
+    #status {
+      color: #993422;
+    }
+    @media (max-width: 710px) {
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+      }
+      .tabs button {
+        font-size: 13px;
+      }
+      .tabs i,
+      nav span {
+        display: none;
+      }
+      nav img {
+        width: 122px;
+      }
+      article {
+        padding: 25px 5%;
+      }
+      .actions {
+        gap: 6px;
+      }
+      .actions button {
+        padding: 10px;
+      }
+      #step {
+        margin: 0;
+        width: 100%;
+      }
+      .tabs {
+        padding-top: 16px;
+      }
+      nav b {
+        font-size: 12px;
+      }
+      #intro {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <img src="data:image/png;base64,__LOGO__" alt="SearchFix" /><span
+        >Demo notebook</span
+      ><b id="mode"></b>
+    </nav>
+  </header>
+  <main>
+    <div class="tabs" aria-label="Choose a story">
+      <button data-case="rag"><i>01</i>RAG</button
+      ><button data-case="shop"><i>02</i>Shopping</button
+      ><button data-case="personal"><i>03</i>Personalization</button>
+    </div>
+    <article>
+      <h1 id="headline"></h1>
+      <p id="intro"></p>
+      <div class="actions" id="actions"></div>
+      <div id="status" role="alert"></div>
+      <div id="results" class="grid" aria-live="polite"></div>
+      <div id="source"></div>
+    </article>
+    <details>
+      <summary>Data sources &amp; how to read the results</summary>
+      <p>
+        The RAG example turns
+        <a href="https://holidays.readthedocs.io/">Python Holidays</a> dates
+        into US calendar records. BM25 indexes names only. A tie puts the older
+        year first. The answer is extracted from the top record. No company
+        policy or LLM is involved.
+      </p>
+      <p>
+        Shopping and profiles use 14 hand-picked product titles from
+        <a href="https://huggingface.co/datasets/metarank/esci"
+          >Metarank’s Amazon ESCI / ESCI-S</a
+        >
+        test split (Apache 2.0). The sample omits descriptions. IDs identify a
+        source row, bucket and offset. No source relevance labels enter scoring.
+        The queries and choices are examples, not customer logs.
+      </p>
+      <p>
+        BM25 scores stay unchanged when SearchFix moves results. Profile ranking
+        uses TF-IDF title vectors and catalog groups. Each user chooses between
+        two products in other categories. The ranking can stay unchanged. This
+        is a small illustration, not an accuracy benchmark.
+      </p>
+      <p>
+        Run <code>python -m searchfix.demo</code> after installing the demo
+        extra for live Python evaluation. The downloaded standalone HTML replays
+        the same preset states.
+      </p>
+    </details>
+  </main>
+  <script>
+    const data = __DATA__;
+    const $ = (id) => document.getElementById(id),
+      el = (tag, text = "", cls = "") => {
+        const e = document.createElement(tag);
+        e.textContent = text;
+        e.className = cls;
+        return e;
+      };
+    const stories = {
+      rag: [
+        "Which handbook is current?",
+        "The assistant cites 2023. Make 2026 the default, then check that an explicit 2023 question still works.",
+        "Rank 2026 first",
+        "Python Holidays · Two US calendars · BM25 on holiday names · Extractive answer",
+      ],
+      shop: [
+        "A phone, please.",
+        "A short product title puts a case first. Promote the phone and review the related searches.",
+        "Rank the iPhone first",
+        "Amazon ESCI · BM25 indexes titles before “ - ”. The reviewer can see the full titles.",
+      ],
+      personal: [
+        "Same query. Different kicks.",
+        "Mia picks red items. Leo picks blue. Add one choice per person at a time and compare their results for “sneakers”.",
+        "",
+        "Amazon ESCI · Example preferences · No sneaker feedback · BM25 + IndividualSpace in auto mode",
+      ],
+    };
+    $("mode").textContent = data ? "Offline replay" : "Live Python";
+    let current = "rag",
+      generation = 0;
+    function ranking(section, items) {
+      items.forEach((hit, i) => {
+        const row = el("div", "", "row"),
+          info = el("div");
+        info.append(
+          el(i ? "span" : "strong", hit.title, hit.old > i + 1 ? "up" : ""),
+        );
+        info.append(
+          el(
+            "small",
+            "Original #" +
+              hit.old +
+              "   ·   BM25 " +
+              hit.score +
+              "   ·   " +
+              hit.id,
+          ),
+        );
+        row.append(el("span", i + 1, "rank"), info);
+        section.append(row);
+      });
+    }
+    function panel(title) {
+      let s = el("section");
+      s.append(el("h2", title));
+      $("results").append(s);
+      return s;
+    }
+    function paint(rows, k) {
+      $("results").replaceChildren();
+      if (current === "personal") {
+        for (const r of rows) {
+          const s = panel(r.name + " · sneakers");
+          s.append(
+            el(
+              "small",
+              !k
+                ? "Original ranking"
+                : r.accepted
+                  ? "Ranking adjusted"
+                  : "Original ranking retained",
+            ),
+          );
+          ranking(s, r.ranking);
+          s.append(
+            el(
+              "p",
+              k ? "Picked " + r.votes.join(" · ") : "No choices yet",
+              "answer",
+            ),
+          );
+        }
+      } else {
+        const s = panel(rows[0].query);
+        if (rows[0].answer) s.append(el("p", rows[0].answer, "answer"));
+        ranking(s, rows[0].ranking);
+        const check = panel("Related searches");
+        for (const q of rows.slice(1)) {
+          const row = el("div", "", "row"),
+            body = el("div"),
+            topic = el("div", "", "topic");
+          let changed = q.before !== q.after;
+          const label = changed
+            ? "Updated"
+            : q.decision === "apply"
+              ? "Suggested"
+              : q.decision === "hold"
+                ? "Hold"
+                : k === 2
+                  ? "Unchanged"
+                  : "Original";
+          topic.append(
+            el("strong", q.query),
+            el(
+              "span",
+              label,
+              changed || label === "Suggested" ? "change" : "hold",
+            ),
+          );
+          body.append(
+            topic,
+            el("small", changed ? q.before + " → " + q.after : q.after),
+          );
+          if (q.answer) body.append(el("small", q.answer));
+          row.append(body);
+          check.append(row);
+        }
+        check.append(
+          el(
+            "p",
+            [
+              "Start with one correction.",
+              "Only the suggested search will change.",
+              "Committed. The second search kept its original result.",
+              "Rollback restored both rankings.",
+            ][k],
+            "answer",
+          ),
+        );
+      }
+    }
+    async function show(name, k) {
+      const request = ++generation;
+      current = name;
+      const story = stories[name];
+      document
+        .querySelectorAll("[data-case]")
+        .forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.case === name)),
+        );
+      $("headline").textContent = story[0];
+      $("intro").textContent = story[1];
+      $("source").textContent = story[3];
+      $("status").textContent = "";
+      $("actions").replaceChildren();
+      $("results").replaceChildren();
+      try {
+        const rows = data
+          ? data[name][k]
+          : await (await fetch("/run/" + name + "/" + k)).json();
+        if (request !== generation) return;
+        function action(label, n, cls) {
+          let b = el("button", label, cls);
+          b.onclick = () => show(name, n);
+          $("actions").append(b);
+        }
+        if (name === "personal") {
+          ["0 · Reset", "1 · Controller", "2 · Cap", "3 · Crayons"].forEach(
+            (label, n) => action(label, n, k === n ? "active" : ""),
+          );
+        } else {
+          action(
+            [story[2], "Apply suggestion & commit", "Roll back", "Try again"][
+              k
+            ],
+            (k + 1) % 4,
+            "primary",
+          );
+          if (k === 1 || k === 2) action("Reset", 0, "");
+        }
+        const step = el(
+          "span",
+          name === "personal"
+            ? k + " choices per person"
+            : ["Original", "Draft", "Committed", "Restored"][k],
+        );
+        step.id = "step";
+        $("actions").append(step);
+        paint(rows, k);
+      } catch (e) {
+        if (generation === request)
+          $("status").textContent =
+            "Could not run the demo. Check the local Python process and reload.";
+      }
+    }
+    document
+      .querySelectorAll("[data-case]")
+      .forEach((b) => (b.onclick = () => show(b.dataset.case, 0)));
+    show(current, 0);
+  </script>
+</html>
