@@ -36,10 +36,10 @@ def devices():
 
         if torch.cuda.is_available():
             for i in range(torch.cuda.device_count()):
-                choices[f"cuda:{i}"] = f"GPU {i} · {torch.cuda.get_device_name(i)}"
+                choices[f"cuda:{i}"] = f"GPU {i}  {torch.cuda.get_device_name(i)}"
         mps = getattr(torch.backends, "mps", None)
         if mps and mps.is_available():
-            choices["mps"] = "Apple GPU · MPS"
+            choices["mps"] = "Apple GPU (MPS)"
     except (ImportError, OSError, RuntimeError):
         pass
     choices["cpu"] = "CPU"

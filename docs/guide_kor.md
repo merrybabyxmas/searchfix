@@ -1,8 +1,8 @@
 # SearchFix 사용 가이드
 
-[SearchFix](../README.md) · [English](guide_eng.md) · [Examples](../examples/)
+[SearchFix](../README.md) &emsp; [English](guide_eng.md) &emsp; [Examples](../examples/)
 
-[시작하기](#시작하기) · [Studio](#studio) · [관련 검색어](#관련-검색어) · [저장과 복원](#저장과-복원) · [검색기 연결](#검색기-연결) · [개인화](#개인화) · [모델 편집](#모델-편집) · [데모](#데모)
+[시작하기](#시작하기) &emsp; [Studio](#studio) &emsp; [관련 검색어](#관련-검색어) &emsp; [저장과 복원](#저장과-복원) &emsp; [검색기 연결](#검색기-연결) &emsp; [개인화](#개인화) &emsp; [모델 편집](#모델-편집) &emsp; [데모](#데모)
 
 ## 시작하기
 
@@ -16,7 +16,7 @@ python -m pip install ".[demo]"
 
 원하는 노트북의 첫 셀을 실행한 뒤 실습을 선택하세요. 아래 Python 예제는 현재 폴더에 `edits.json`을 저장합니다.
 
-[01 Fix Search](../examples/01_Fix_Search.ipynb) · [02 Connect Models](../examples/02_Connect_Models.ipynb) · [03 Improve Ranking](../examples/03_Improve_Ranking.ipynb)
+[01 Fix Search](../examples/01_Fix_Search.ipynb) &emsp; [02 Connect Models](../examples/02_Connect_Models.ipynb) &emsp; [03 Improve Ranking](../examples/03_Improve_Ranking.ipynb)
 
 Amazon ESCI 상품의 짧은 제목으로 BM25 검색을 실행하면 케이스가 먼저 나옵니다. 상품 ID를 지정해 휴대폰을 케이스보다 앞으로 옮겨 보세요.
 
@@ -51,9 +51,9 @@ python -m searchfix.studio
 
 ### 순위 검토
 
-기본 상품은 [Amazon ESCI](https://huggingface.co/datasets/metarank/esci)에서 가져온 제목 5,000개입니다. **Needs review**는 샘플 정답을 이용합니다. **iphone 11 pro max**를 검색하고 휴대폰을 케이스 위로 드래그하거나 방향키를 누르세요. **All items**에서 순서를 바꾸면 카탈로그에만 반영됩니다.
+기본 상품은 [Amazon ESCI](https://huggingface.co/datasets/metarank/esci)에서 가져온 제목 5,000개입니다. **Needs review**는 샘플 정답을 이용합니다. **iphone 11 pro max**를 검색하고 휴대폰을 케이스 위로 드래그하거나 방향키를 누르세요. **Products**를 누르면 전체 목록으로 돌아갑니다. 여기서 바꾼 순서는 카탈로그에만 반영됩니다.
 
-**Check**에 `iphone 11 pro max unlocked renewed`를 입력하세요. 피드백이 없는 검색어를 최대 5개까지 골라 상위 10개 상품의 예상 순위를 표시합니다. 펼쳐서 **Accept order**를 누르면 전체 제안 순서를 초안에 반영합니다. **Reject change**를 누르면 기존 순위를 유지하고 처음 달라진 위치의 원래 상품을 선호한다고 기록합니다. 직접 이동과 승인·거절은 다음 예측에 검색어당 한 표씩 반영됩니다. **Apply**로 추가한 규칙 제안은 학습에서 제외됩니다.
+**Check**에 `iphone 11 pro max unlocked renewed`를 입력하세요. 피드백이 없는 검색어를 최대 5개까지 골라 상위 10개 상품의 예상 순위를 표시합니다. 펼쳐서 **Accept order**를 누르면 전체 제안 순서를 초안에 반영합니다. **Reject change**를 누르면 기존 순위를 유지하고 처음 달라진 위치의 원래 상품을 선호한다고 기록합니다. 직접 옮기거나 제안을 승인하거나 거절하면 다음 예측에서 검색어당 한 표로 계산합니다. **Apply**로 추가한 규칙 제안은 학습에서 제외됩니다.
 
 기본 모델은 영어 MiniLM입니다. 로컬 경로는 `SEARCHFIX_PAIR_ENCODER`로 지정합니다. `--exact`를 사용하면 초기 카탈로그에서 일반화를 끕니다. 수정한 검색어 1~4개로 만든 잠정 예측은 품질이 하락할 수 있습니다. 5개부터는 피드백을 세 묶음으로 나누고 한 묶음씩 제외해 계산한 세 방향의 판단이 일치해야 순위를 올립니다.
 
@@ -67,11 +67,11 @@ iphone 11 pro max,6579-i-1,1,0,0
 iphone 11 pro max,4334-e-1,2,1,1
 ```
 
-노출 수, 반응이 없는 검색, 하위 상품 클릭과 구매로 미편집 검색어를 최대 30개 추립니다. 1·2위 점수 차이가 작거나 학습된 방향 사이에 의견 차이가 크면 우선순위를 높입니다. 편집 후 **Search logs**를 다시 열면 다시 계산합니다. 노출 위치에 따라 클릭률이 달라질 수 있어 로그를 정답으로 사용하지 않습니다. 로그는 세션에만 유지하며 모델 전환 시 초기화합니다. 개인정보는 제외하세요. 외부 검색기를 선택하면 검토·평가 검색어가 해당 서비스로 전달됩니다.
+노출 수, 반응이 없는 검색, 하위 상품 클릭과 구매로 미편집 검색어를 최대 30개 추립니다. 1위와 2위의 점수 차이가 작거나 학습된 방향 사이에 의견 차이가 크면 우선순위를 높입니다. 편집 후 **Search logs**를 다시 열면 다시 계산합니다. 노출 위치에 따라 클릭률이 달라질 수 있어 로그를 정답으로 사용하지 않습니다. 로그는 세션에만 유지하며 모델 전환 시 초기화합니다. 개인정보는 제외하세요. 외부 검색기를 선택하면 검토하거나 평가할 검색어를 해당 서비스에 보냅니다.
 
 ### 평가와 내보내기
 
-**Evaluate & export**는 정답·로그·방문·미리보기·관찰·수정 검색어의 합집합을 평가합니다. 규모에 따라 몇 분이 걸릴 수 있습니다. 기본 검색기와 현재 초안을 비교하며, **Unedited**는 명시적 규칙이나 검사가 있는 검색어를 제외한 진단용 지표입니다. 독립적인 실험용 평가셋은 별도로 분리하세요.
+**Evaluate & export**는 정답이나 로그가 있는 검색어를 평가합니다. 직접 검색하거나 미리 본 검색어도 포함합니다. 관찰 목록과 수정 이력까지 모아 중복을 제거합니다. 규모에 따라 몇 분이 걸릴 수 있습니다. 기본 검색기와 현재 초안을 비교하며, **Unedited**는 명시적 규칙이나 검사가 있는 검색어를 제외한 진단용 지표입니다. 독립적인 실험용 평가셋은 별도로 분리하세요.
 
 - NDCG@10은 정확 일치 3점, 대체재 1점, 그 외와 미판정 상품 0점입니다. MRR@10은 첫 정확 일치 상품의 역순위입니다. 두 지표 모두 양의 정답이 없는 검색어를 제외합니다. 판정된 상품 비율도 확인하세요.
 - 하락 폭이 큰 검색어부터 열어볼 수 있습니다. 정답이 없으면 순위 변동만 확인할 수 있습니다. 하락, 잠정 예측, 평가 점수 부재 시 경고를 확인해야 내보낼 수 있습니다.
@@ -108,7 +108,7 @@ assert search("iphone 11 pro max case").ids[0] == "6579-i-1"
 | `contrast` | 상품 ID가 달라지면 제목의 차이를 활용합니다. |
 | `validated` | 0~1 점수를 반환하는 `judge(query, id, title)` 함수를 연결합니다. 검토 중 여러 번 호출될 수 있습니다. |
 
-예를 들어 `search.preview(strategy="contrast")`로 방식을 선택합니다. 새로운 검색어에도 규칙을 적용하려면 `search.compile()`로 [SearchModel](../searchfix/generalize/model.py)을 만들고 피드백별 범위를 편집하세요.
+`search.preview(strategy="contrast")`로 제목 차이를 기준으로 제안을 확인하세요. 새로운 검색어에도 규칙을 적용하려면 `search.compile()`로 [SearchModel](../searchfix/generalize/model.py)을 만들고 피드백별 범위를 편집하세요.
 
 ## 저장과 복원
 

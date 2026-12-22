@@ -284,6 +284,9 @@ def test_store_review(page, width, tmp_path):
 
         wait_for("size", "5,000")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert page.locator("#watch, #scope").count() == 0
+        assert "Exact edits only" not in page.inner_text("body")
+        assert "\u00b7" not in page.inner_text("body")
         pending = int(page.inner_text("#pending"))
         assert pending > 5
         page.fill("#queueFind", "trolley backpack")

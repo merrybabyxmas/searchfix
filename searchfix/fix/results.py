@@ -131,8 +131,8 @@ class Diff:
                 d = pos.get(b, j) - j
                 yield (
                     j,
-                    f"{a} · {self.titles[a]}" if a else "—",
-                    f"{b} · {self.titles[b]}" if b else "—",
+                    f"{a}  {self.titles[a]}" if a else "—",
+                    f"{b}  {self.titles[b]}" if b else "—",
                     ("↑" if d > 0 else "↓") + str(abs(d)) if d else "—",
                 )
 

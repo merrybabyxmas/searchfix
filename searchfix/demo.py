@@ -82,7 +82,7 @@ def calendar():
             holidays.US(years=year, observed=False, language="en_US").items()
         ):
             rows.append(
-                dict(id=day.isoformat(), name=name, title=f"{name} · US {year}")
+                dict(id=day.isoformat(), name=name, title=f"{name} (US {year})")
             )
     return rows
 

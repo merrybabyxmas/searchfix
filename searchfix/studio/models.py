@@ -15,15 +15,15 @@ from searchfix.update_model.vector import VectorIndex, records
 from .runtime import devices, progress, resolve_device
 
 OPTIONS = {
-    "catalog": "Catalog · BM25",
+    "catalog": "Catalog (BM25)",
     "bm25": "BM25Okapi",
-    "dense": "Dense · TF-IDF",
+    "dense": "Dense (TF-IDF)",
     "sentence_transformer": "SentenceTransformer",
     "bert": "BERT",
     "two_tower": "Two-Tower",
-    "hybrid": "Hybrid · BM25 + dense",
-    "faiss": "FAISS · Flat IP",
-    "qdrant": "Qdrant · in memory",
+    "hybrid": "Hybrid (BM25 + dense)",
+    "faiss": "FAISS (Flat IP)",
+    "qdrant": "Qdrant (in memory)",
     "elasticsearch": "Elasticsearch",
     "langchain": "LangChain",
     "llamaindex": "LlamaIndex",
@@ -283,7 +283,7 @@ class Selector:
             folder = browse() if name == "browse" else self.saved[name]
             model = SearchFix.from_pretrained(folder)
             docs = model._fetch.documents
-            label = "Saved · " + folder.name
+            label = "Saved model " + folder.name
             identity = [
                 str(folder.resolve()),
                 (folder / "model.json").stat().st_mtime_ns,

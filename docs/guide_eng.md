@@ -1,8 +1,8 @@
 # SearchFix guide
 
-[SearchFix](../README.md) · [한국어](guide_kor.md) · [Examples](../examples/)
+[SearchFix](../README.md) &emsp; [한국어](guide_kor.md) &emsp; [Examples](../examples/)
 
-[Quickstart](#quickstart) · [Studio](#studio) · [Related queries](#related-queries) · [Saving and rollback](#saving-and-rollback) · [Integrations](#integrations) · [Personalization](#personalization) · [Models](#models) · [Demo](#demo)
+[Quickstart](#quickstart) &emsp; [Studio](#studio) &emsp; [Related queries](#related-queries) &emsp; [Saving and rollback](#saving-and-rollback) &emsp; [Integrations](#integrations) &emsp; [Personalization](#personalization) &emsp; [Models](#models) &emsp; [Demo](#demo)
 
 ## Quickstart
 
@@ -16,7 +16,7 @@ python -m pip install ".[demo]"
 
 Run the first cell of any notebook, then choose an example. The Python snippets below save edits to `edits.json` in the current directory.
 
-[01 Fix Search](../examples/01_Fix_Search.ipynb) · [02 Connect Models](../examples/02_Connect_Models.ipynb) · [03 Improve Ranking](../examples/03_Improve_Ranking.ipynb)
+[01 Fix Search](../examples/01_Fix_Search.ipynb) &emsp; [02 Connect Models](../examples/02_Connect_Models.ipynb) &emsp; [03 Improve Ranking](../examples/03_Improve_Ranking.ipynb)
 
 The BM25 example indexes short Amazon ESCI titles and returns a case first. Move the phone ahead of it using stable product IDs.
 
@@ -51,15 +51,17 @@ For neural encoders and Cross-Encoder previews, run `python -m pip install "sear
 
 ### Review a ranking
 
-The sample contains 5,000 titles from [Amazon ESCI via Metarank](https://huggingface.co/datasets/metarank/esci). **Needs review** uses sample judgments. Choose a query or search **iphone 11 pro max**. Drag the phone above the case or use the arrow keys. Moving products under **All items** changes catalog order only.
+The sample contains 5,000 titles from [Amazon ESCI via Metarank](https://huggingface.co/datasets/metarank/esci). **Needs review** uses sample judgments. Choose a query or search **iphone 11 pro max**. Drag the phone above the case or use the arrow keys. Click **Products** to return to the full catalog. Dragging items there changes only the catalog order.
 
-**Check** a different query, such as `iphone 11 pro max unlocked renewed`. Studio previews up to five unedited top-ten lists. Expand a changed list to **Accept order** or **Reject change**. Acceptance stages the displayed order. Rejection preserves the original ranking and records the opposite preference at the first divergence. The next preview refits the direction using these human decisions and manual moves. Each query has one vote. Rule suggestions staged via **Apply** do not train the direction.
+Enter `iphone 11 pro max unlocked renewed` and click **Check**. Studio previews the top 10 results for up to five unedited searches.
+
+**Accept order** adds the proposed ranking to your draft. **Reject change** keeps the original order and records your preference for the original item at the first changed rank. The next preview counts one vote per query from your decisions and manual moves. Rule suggestions you add with **Apply** don’t count as votes.
 
 The example uses English MiniLM. Set `SEARCHFIX_PAIR_ENCODER` to a trusted local model or use `--exact` to skip transfer in the initial catalog. One to four edited queries give exploratory predictions that can harm quality. Starting at five, promotions require agreement across three leave-group-out estimates.
 
 ### Prioritize feedback
 
-**Search logs** accepts UTF-8 CSV with one product impression per row. Use existing product IDs, one-based ranks and binary events. The rows below illustrate the schema.
+**Search logs** accepts UTF-8 CSV with one product impression per row. Use existing product IDs, one-based ranks and binary events.
 
 ```csv
 query,product_id,rank,clicked,purchased
@@ -71,7 +73,7 @@ Studio shortlists up to 30 unedited queries using impression counts, no engageme
 
 ### Evaluate and export
 
-**Evaluate & export** checks labeled, logged, visited, previewed and edited queries, including watched queries. Larger sets may take minutes. The baseline is the underlying retriever. The second breakdown excludes queries with explicit rules or checks. It is a diagnostic, not an independent test split.
+**Evaluate & export** checks labeled, logged, visited, previewed and edited queries, including watched queries. Larger sets may take minutes. The baseline is the underlying retriever. The second breakdown excludes queries with explicit rules or checks. Use a separate test set to measure generalization.
 
 - NDCG@10 uses gains of 3 for exact and 1 for substitute. Other and unjudged results score zero. MRR@10 uses the first exact result. Both exclude queries without positive judgments. Check judgment coverage.
 - The changes list opens individual queries, starting with the largest NDCG losses. Without labels only ranking changes are known. Confirm the warning for losses, missing quality scores or provisional transfer.

@@ -7,12 +7,12 @@
 
 <p align="center">
   <strong>Fix search rankings without retraining your model.</strong><br>
-  Move a result, preview the impact on related searches, and undo changes anytime.
+  Drag a result into place. Check what changes for similar searches.
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/searchfix/">PyPI</a> ·
-  <a href="https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md">English guide</a> ·
+  <a href="https://pypi.org/project/searchfix/">PyPI</a> &emsp;
+  <a href="https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_eng.md">English guide</a> &emsp;
   <a href="https://github.com/merrybabyxmas/searchfix/blob/main/docs/guide_kor.md">한국어 가이드</a>
 </p>
 
@@ -33,7 +33,7 @@ Install SearchFix with Python 3.10 or later.
 pip install searchfix
 ```
 
-Launch [Studio](docs/guide_eng.md#studio) to drag results into place and see the ranking change across 5,000 sample products.
+Open [Studio](docs/guide_eng.md#studio) and try a search across 5,000 sample products.
 
 ```sh
 python -m searchfix.studio
@@ -48,7 +48,7 @@ Start with **01 Fix Search**. Run the first cell once, then jump to any example.
 | Notebook | What you'll do | |
 | :--- | :--- | :---: |
 | [**01 Fix Search**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) | Move a phone above its case, preview related searches, and undo the edit. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) |
-| [**02 Connect Models**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) | Connect BM25, FAISS, or a transformer, then edit, save, and reload the model. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) |
+| [**02 Connect Models**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) | Connect a search engine and reload your edits after saving. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) |
 | [**03 Improve Ranking**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) | Compare rankings after 1, 3, and 5 edits and test how feedback affects new queries. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) |
 
 ## Move the phone above its case

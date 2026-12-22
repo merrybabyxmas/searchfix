@@ -46,11 +46,7 @@ def main():
     )
     if args.exact or not all(find_spec(m) for m in ("torch", "transformers")):
         encoder = None
-    if not encoder:
-        print("Exact edits only. Install the encoder extra for live transfer.")
-    print(
-        f"Try {SHOP_QUERY}. Evaluate & export creates a model under models/. Ctrl+C stops Studio."
-    )
+    print(f"Search for '{SHOP_QUERY}'. Press Ctrl+C to stop Studio.")
     search.studio(path=path, models=MODELS, pair_encoder=encoder or None)
 
 

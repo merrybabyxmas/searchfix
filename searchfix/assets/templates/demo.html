@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>SearchFix · Three search stories</title>
+  <title>SearchFix demos</title>
   <style>
     * {
       box-sizing: border-box;
@@ -353,19 +353,19 @@
         "Which handbook is current?",
         "The assistant cites 2023. Make 2026 the default, then check that an explicit 2023 question still works.",
         "Rank 2026 first",
-        "Python Holidays · Two US calendars · BM25 on holiday names · Extractive answer",
+        "BM25 searches holiday names in two US calendars from Python Holidays.",
       ],
       shop: [
-        "A phone, please.",
+        "Put the phone above the case",
         "A short product title puts a case first. Promote the phone and review the related searches.",
         "Rank the iPhone first",
-        "Amazon ESCI · BM25 indexes titles before “ - ”. The reviewer can see the full titles.",
+        "BM25 searches Amazon ESCI titles up to the first “ - ”. You see the full title.",
       ],
       personal: [
-        "Same query. Different kicks.",
+        "Which sneakers come first?",
         "Mia picks red items. Leo picks blue. Add one choice per person at a time and compare their results for “sneakers”.",
         "",
-        "Amazon ESCI · Example preferences · No sneaker feedback · BM25 + IndividualSpace in auto mode",
+        "BM25 and IndividualSpace use sample choices from Amazon ESCI. Neither person has rated sneakers.",
       ],
     };
     $("mode").textContent = data ? "Offline replay" : "Live Python";
@@ -381,12 +381,7 @@
         info.append(
           el(
             "small",
-            "Original #" +
-              hit.old +
-              "   ·   BM25 " +
-              hit.score +
-              "   ·   " +
-              hit.id,
+            "Original #" + hit.old + "   BM25 " + hit.score + "   " + hit.id,
           ),
         );
         row.append(el("span", i + 1, "rank"), info);
@@ -403,7 +398,7 @@
       $("results").replaceChildren();
       if (current === "personal") {
         for (const r of rows) {
-          const s = panel(r.name + " · sneakers");
+          const s = panel(r.name + " (sneakers)");
           s.append(
             el(
               "small",
@@ -418,7 +413,7 @@
           s.append(
             el(
               "p",
-              k ? "Picked " + r.votes.join(" · ") : "No choices yet",
+              k ? "Picked " + r.votes.join(", ") : "No choices yet",
               "answer",
             ),
           );
@@ -498,7 +493,7 @@
           $("actions").append(b);
         }
         if (name === "personal") {
-          ["0 · Reset", "1 · Controller", "2 · Cap", "3 · Crayons"].forEach(
+          ["Reset", "1. Controller", "2. Cap", "3. Crayons"].forEach(
             (label, n) => action(label, n, k === n ? "active" : ""),
           );
         } else {
