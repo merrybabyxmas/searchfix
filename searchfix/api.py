@@ -53,6 +53,133 @@ class SearchFix(Workspace):
         self.mode = mode
         self.catalog = catalog
         self._users = {}
+        self._private = {}
+        self._backend = getattr(
+            self._fetch,
+            "kind",
+            "bm25" if isinstance(self._fetch, engines.BM25Provider) else "provider",
+        )
+
+    @classmethod
+    def from_pretrained(
+        cls, model, data=None, *, backend=None, id_col="id", text_col="title", **options
+    ):
+        """Connect a model and ordered records/DataFrame, or reopen a saved directory.
+
+        Lists pair BM25 with an encoder. Tuples pair query and document encoders.
+        Use backend="dense" for a batch callable, or "provider" for search functions.
+        """
+        from searchfix.fix.connect import connect
+
+        provider, kind, workspace = connect(
+            model, data, backend=backend, id_col=id_col, text_col=text_col, **options
+        )
+        app = cls(provider, **workspace)
+        app._backend = kind
+        return app
+
+    def info(self):
+        """Summarize the current provider without contacting remote services."""
+        docs = getattr(self._fetch, "documents", None)
+        mode = {
+            "bm25": "postings",
+            "dense": "projection",
+            "hybrid": "projection",
+            "bert": "projection",
+            "two_tower": "projection",
+            "faiss": "snapshot",
+            "qdrant": "snapshot",
+            "studio": "serving",
+        }.get(self._backend, "rebuild" if docs is not None else "workspace")
+        return dict(
+            backend=self._backend,
+            documents=None if docs is None else len(docs),
+            feedback=sum(r.enabled for r in self.rules),
+            update=mode,
+            generalization=getattr(self._fetch, "transfer", None) is not None,
+            dirty=self.dirty,
+        )
+
+    def _scope(self, name):
+        if name is None:
+            return self
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("A nonempty user ID is required")
+        if name not in self._private:
+
+            def fetch(q):
+                if name in self._users:
+                    return self._users[name](q, k=getattr(self._fetch, "depth", 100))
+                previous = self._last.get()
+                try:
+                    return Workspace.__call__(self, q)
+                finally:
+                    self._last.set(previous)
+
+            scope = Workspace(fetch, key=self._key, title=self._title, watch=self.watch)
+            scope._user = name
+            self._private[name] = scope
+        return self._private[name]
+
+    def __call__(self, query, *, top_k=None, revision=None, user=None):
+        if user is None:
+            return super().__call__(query, top_k=top_k, revision=revision)
+        return self._scope(user)(query, top_k=top_k, revision=revision)
+
+    def _edit_scope(self, snapshot):
+        from searchfix.fix.results import Snapshot
+        from searchfix.fix.rules import StaleResult
+
+        scope = self._scope(snapshot.user if isinstance(snapshot, Snapshot) else None)
+        if not isinstance(snapshot, Snapshot) or scope._owner is not snapshot.owner:
+            raise StaleResult("Refresh this ranking before editing")
+        return scope
+
+    def fix(self, query, *, prefer, over):
+        from searchfix.fix.results import Snapshot
+
+        scope = self._edit_scope(query) if isinstance(query, Snapshot) else self
+        return Workspace.fix(scope, query, prefer=prefer, over=over)
+
+    def move(self, snapshot, *, rank, to):
+        return Workspace.move(self._edit_scope(snapshot), snapshot, rank=rank, to=to)
+
+    def swap(self, snapshot, *, rank, with_rank):
+        return Workspace.swap(
+            self._edit_scope(snapshot), snapshot, rank=rank, with_rank=with_rank
+        )
+
+    def pin(self, snapshot, *, rank):
+        return Workspace.pin(self._edit_scope(snapshot), snapshot, rank=rank)
+
+    def remove(self, snapshot, *, rank=None):
+        if rank is None:
+            return super().remove(snapshot)
+        return Workspace.remove(self._edit_scope(snapshot), snapshot, rank=rank)
+
+    def commit(self, message, *, user=None):
+        if user is None:
+            pending = [scope for scope in self._private.values() if scope.dirty]
+            if len(pending) + self.dirty > 1:
+                raise ValueError("Commit private drafts with user= first")
+            if pending:
+                return pending[0].commit(message)
+        return Workspace.commit(self._scope(user), message)
+
+    def history(self, *, user=None):
+        return Workspace.history(self._scope(user))
+
+    def undo(self, *, user=None):
+        return Workspace.undo(self._scope(user))
+
+    def redo(self, *, user=None):
+        return Workspace.redo(self._scope(user))
+
+    def reset(self, *, user=None):
+        return Workspace.reset(self._scope(user))
+
+    def explain(self, query, *, user=None):
+        return Workspace.explain(self._scope(user), query)
 
     def user(self, name):
         if not isinstance(name, str) or not name.strip():
@@ -101,148 +228,6 @@ class SearchFix(Workspace):
             return restore(cls, path, fn, options)
         return super().load(path, fn, **options)
 
-    @classmethod
-    def from_bm25(cls, index, documents, *, tokenize=str.split, depth=100, **options):
-        return cls(engines.bm25(index, documents, tokenize, depth), **options)
-
-    @classmethod
-    def from_dense(cls, encoder, documents, *, metric="cosine", depth=100, **options):
-        """Index titles with a SentenceTransformer, TF-IDF or batch encoder."""
-        from searchfix.update_model.vector import dense
-
-        return cls(dense(encoder, documents, metric=metric, depth=depth), **options)
-
-    @classmethod
-    def from_sentence_transformer(
-        cls, model, documents, *, metric="cosine", depth=100, **options
-    ):
-        return cls.from_dense(model, documents, metric=metric, depth=depth, **options)
-
-    @classmethod
-    def from_bert(
-        cls, model, documents, *, tokenizer=None, metric="cosine", depth=100, **options
-    ):
-        from searchfix.update_model.towers import BertTower
-        from searchfix.update_model.vector import dense
-
-        return cls(
-            dense(
-                BertTower(model, tokenizer),
-                documents,
-                metric=metric,
-                depth=depth,
-                kind="bert",
-            ),
-            **options,
-        )
-
-    @classmethod
-    def from_two_tower(
-        cls,
-        query_encoder,
-        document_encoder,
-        documents,
-        *,
-        metric="cosine",
-        depth=100,
-        **options,
-    ):
-        from searchfix.update_model.vector import dense
-
-        return cls(
-            dense(
-                query_encoder,
-                documents,
-                document_encoder=document_encoder,
-                metric=metric,
-                depth=depth,
-                kind="two_tower",
-            ),
-            **options,
-        )
-
-    @classmethod
-    def from_hybrid(
-        cls,
-        index,
-        documents,
-        encoder,
-        *,
-        tokenize=str.split,
-        dense_weight=0.5,
-        depth=100,
-        **options,
-    ):
-        from searchfix.update_model.vector import dense, records
-
-        docs = records(documents)
-        lexical = engines.bm25(index, docs, tokenize, depth)
-        return cls(
-            dense(
-                encoder,
-                docs,
-                depth=depth,
-                kind="hybrid",
-                lexical=lexical,
-                weight=dense_weight,
-            ),
-            **options,
-        )
-
-    @classmethod
-    def from_faiss(
-        cls, index, documents, encoder, *, depth=100, distance=None, **options
-    ):
-        return cls(engines.faiss(index, documents, encoder, depth, distance), **options)
-
-    @classmethod
-    def from_qdrant(
-        cls, client, collection, encoder, *, depth=100, distance=None, **options
-    ):
-        return cls(
-            engines.qdrant(client, collection, encoder, depth, distance), **options
-        )
-
-    @classmethod
-    def from_elasticsearch(
-        cls,
-        client,
-        index,
-        *,
-        documents=None,
-        encoder=None,
-        field="title",
-        depth=100,
-        **options,
-    ):
-        return cls(
-            engines.elastic(client, index, field, depth, documents, encoder), **options
-        )
-
-    @classmethod
-    def from_langchain(
-        cls, retriever, *, documents=None, encoder=None, depth=100, **options
-    ):
-        return cls(engines.retriever(retriever, documents, encoder, depth), **options)
-
-    @classmethod
-    def from_llamaindex(
-        cls, retriever, *, documents=None, encoder=None, depth=100, **options
-    ):
-        return cls(
-            engines.retriever(retriever, documents, encoder, depth, llama=True),
-            **options,
-        )
-
-    @classmethod
-    def from_provider(
-        cls, fetch, *, documents=None, encoder=None, depth=100, **options
-    ):
-        """Bridge a custom search function returning standard id/title rows."""
-        return cls(
-            engines.catalog_provider(fetch, documents, encoder, depth), **options
-        )
-
     @property
     def index(self):
         """Underlying scoring index of a local model, before workspace edits."""
@@ -285,6 +270,9 @@ class SearchFix(Workspace):
             from searchfix.update_model.weights import fit_backbone
 
             provider = fit_backbone(provider, rules)
+        display = {(r.query, r.prefer): r for r in getattr(self._fetch, "policies", ())}
+        display.update({(r.query, r.prefer): r for r in rules if r.action})
+        provider.policies = tuple(display.values())
         return type(self)(provider)
 
     def save_pretrained(
@@ -316,13 +304,6 @@ class SearchFix(Workspace):
             pair_encoder=pair_encoder,
         )
         save(model._fetch, directory)
-
-    @classmethod
-    def from_pretrained(cls, directory, **options):
-        """Load a trusted local search model without its original search service."""
-        from searchfix.update_model.bundle import load
-
-        return cls(load(directory), **options)
 
     def studio(self, *, path=None, open_browser=True, pair_encoder=None, models=None):
         """Launch a loopback-only editor until Ctrl+C."""

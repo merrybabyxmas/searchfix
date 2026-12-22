@@ -87,7 +87,7 @@ def decide(app, row, accept):
     if accept:
         from searchfix import SearchFix
 
-        editor = SearchFix(app._fetch)
+        editor = SearchFix.from_pretrained(app._fetch)
         for i, k in enumerate(target):
             snap = editor(q)
             if snap.ids[i] != k:

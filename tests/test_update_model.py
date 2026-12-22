@@ -114,7 +114,7 @@ class TestEncoder:
             m.edit_scopes({})
 
     def test_workspace(self):
-        ws = SearchFix(
+        ws = SearchFix.from_pretrained(
             lambda q: [dict(id=title, title=title) for title in ("case", "device")]
         )
         ws.fix("phone", prefer="device", over="case")
@@ -148,7 +148,7 @@ class TestEncoder:
         assert torch.equal(layer.weight, orig)
 
     def test_migrate(self):
-        ws = SearchFix(
+        ws = SearchFix.from_pretrained(
             lambda q: [dict(id=title, title=title) for title in ("case", "device")]
         )
         ws.fix("phone", prefer="device", over="case")

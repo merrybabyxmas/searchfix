@@ -20,6 +20,11 @@ def dump(app, path):
             watch=app.watch,
             mode=app.mode,
             users=list(app._users),
+            private=[
+                name
+                for name, scope in app._private.items()
+                if scope.head or scope.dirty
+            ],
             catalog=app.catalog is not None,
         )
         target = root / "snapshot"
@@ -29,6 +34,10 @@ def dump(app, path):
             if app.catalog is not None:
                 app.catalog.save(root / "catalog.npz")
                 z.write(root / "catalog.npz", "catalog.npz")
+            for i, name in enumerate(meta["private"]):
+                scope = app._private[name]
+                history.write(root / "private.json", scope._log, scope.rules)
+                z.write(root / "private.json", f"private/{i}.json")
             for i, account in enumerate(app._users.values()):
                 account.profile.save(root / "profile.json")
                 z.write(root / "profile.json", f"users/{i}.json")
@@ -61,4 +70,10 @@ def restore(cls, path, fn, options):
             obj._users[name] = User(
                 obj, PersonalProfile.load(root / "profile.json", catalog)
             )
+        for i, name in enumerate(meta.get("private", [])):
+            if not isinstance(name, str) or name in obj._private:
+                raise ValueError("Invalid private workspace")
+            scope = obj._scope(name)
+            (root / "private.json").write_bytes(z.read(f"private/{i}.json"))
+            scope._log, scope._rules = history.read(root / "private.json")
         return obj

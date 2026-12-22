@@ -59,11 +59,11 @@ def local(name, docs, settings):
     if name in ("bm25", "hybrid"):
         index = BM25Okapi([words(t) or [""] for t in titles])
         if name == "bm25":
-            return SearchFix.from_bm25(index, docs, tokenize="words")
+            return SearchFix.from_pretrained(index, docs, tokenize="words")
     if name == "dense":
         from sklearn.feature_extraction.text import TfidfVectorizer
 
-        return SearchFix.from_dense(
+        return SearchFix.from_pretrained(
             TfidfVectorizer(
                 analyzer="char_wb", ngram_range=(2, 4), max_features=1024
             ).fit(titles),
@@ -79,12 +79,12 @@ def local(name, docs, settings):
         client = Elasticsearch(
             os.environ["SEARCHFIX_ES_URL"], api_key=os.getenv("SEARCHFIX_ES_KEY")
         )
-        return SearchFix.from_elasticsearch(
-            client, os.environ["SEARCHFIX_ES_INDEX"], documents=docs
+        return SearchFix.from_pretrained(
+            client, docs, index=os.environ["SEARCHFIX_ES_INDEX"]
         )
     if name in ("langchain", "llamaindex", "provider"):
         raise ValueError(
-            f"Register {name} in connections.py using SearchFix.from_{name}()."
+            f"Register {name} in connections.py using SearchFix.from_pretrained()."
         )
 
     def checkpoint(key):
@@ -107,17 +107,17 @@ def local(name, docs, settings):
 
     model = checkpoint("encoder")
     if name == "bert":
-        return SearchFix.from_bert(model, docs)
+        return SearchFix.from_pretrained(model, docs, backend="bert")
     if name == "sentence_transformer":
-        return SearchFix.from_sentence_transformer(model, docs)
+        return SearchFix.from_pretrained(model, docs)
     if name == "two_tower":
         from searchfix.update_model.towers import resolve
 
-        return SearchFix.from_two_tower(
-            resolve(model), resolve(checkpoint("document")), docs
+        return SearchFix.from_pretrained(
+            (resolve(model), resolve(checkpoint("document"))), docs
         )
     if name == "hybrid":
-        return SearchFix.from_hybrid(index, docs, model, tokenize="words")
+        return SearchFix.from_pretrained([index, model], docs, tokenize="words")
     from searchfix.update_model.towers import resolve
 
     encoder = resolve(model)
@@ -127,7 +127,7 @@ def local(name, docs, settings):
 
         index = faiss.IndexFlatIP(vectors.shape[1])
         index.add(vectors)
-        model = SearchFix.from_faiss(index, docs, encoder)
+        model = SearchFix.from_pretrained(index, docs, encoder=encoder)
         model._fetch.studio_snapshot = True
         return model
     if name == "qdrant":
@@ -144,7 +144,9 @@ def local(name, docs, settings):
             "products", vectors=vectors, payload=docs, ids=range(len(docs))
         )
         # Qdrant point IDs must be integers or UUIDs. Preserve merchant IDs separately.
-        model = SearchFix.from_qdrant(client, "products", encoder)
+        model = SearchFix.from_pretrained(
+            client, encoder=encoder, collection="products"
+        )
         model._fetch.studio_snapshot = True
         snapshot = model._fetch.materialize
 
@@ -276,7 +278,7 @@ class Selector:
         app = (
             SearchFix.load(path, catalog, **opts)
             if path and path.exists()
-            else SearchFix(catalog, **opts)
+            else SearchFix.from_pretrained(catalog, **opts)
         )
         if restored and not (path and path.exists()) and model._fetch.rules:
             app._rules = model._fetch.rules

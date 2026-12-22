@@ -394,7 +394,7 @@ class TestGate:
         p.like("d")
         data = apple_results()
         calls = []
-        ws = SearchFix(lambda q: calls.append(q) or data)
+        ws = SearchFix.from_pretrained(lambda q: calls.append(q) or data)
         hits, trace = ws.personalize("apple", p, explain=True)
         assert (
             hits[0]["id"] == "b" and trace["decision"]["accepted"] and len(calls) == 1

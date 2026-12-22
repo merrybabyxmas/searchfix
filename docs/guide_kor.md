@@ -24,14 +24,15 @@ Amazon ESCI 상품의 짧은 제목으로 BM25 검색을 실행하면 케이스�
 from searchfix import SearchFix
 from searchfix.demo import retrieve
 
-search = SearchFix(
+search = SearchFix.from_pretrained(
     retrieve, watch=["iphone 11 pro max unlocked", "iphone 11 pro max case"]
 )
-search.prefer("iphone 11 pro max", positive="4334-e-1", negative="6579-i-1")
-print(search("iphone 11 pro max").labels[0])
+before = search("iphone 11 pro max")
+search.move(before, rank=2, to=1)
+print(search("iphone 11 pro max").titles[0])
 ```
 
-화면에 표시한 결과를 기준으로 수정할 때는 `search.fix(result, prefer=2, over=1)`을 사용하세요. 순위는 1부터 시작합니다. 목록이 바뀌었다면 다시 조회한 뒤 수정하세요.
+화면에 표시한 결과를 기준으로 수정할 때는 `search.move(result, rank=2, to=1)`을 사용하세요. 순위는 1부터 시작합니다. 목록이 바뀌었다면 다시 조회한 뒤 수정하세요.
 
 미리 검색해 둔 후보가 있다면 `Batch`와 `PairEditor()`를 사용하세요. `editor.prefer(query, batch, positive, negative)`가 반환한 수정안을 미리 보고 확정할 수 있습니다.
 
@@ -78,7 +79,7 @@ Studio는 Catalog, BM25Okapi, TF-IDF, SentenceTransformer, BERT, Two-Tower, Hybr
 
 - GUI 예제에서 상단 **Model**을 연다. **Base model**은 현재 상품을 색인한다. **Saved SearchFix model**은 신뢰할 수 있는 `save_pretrained()` 폴더를 연다. `model.json`과 인덱스 파일을 함께 둔다. 시스템 폴더 선택기를 쓸 수 없으면 `models/이름/`에 복사한 뒤 페이지를 새로 고친다. 모델을 바꾸면 현재 작업을 저장하고 별도 기록을 연다. **Save**는 작업 기록을 저장하며 원본 가중치는 유지한다.
 - 기본 **Catalog**에서 **Add data**를 연다. UTF-8 TXT는 한 줄에 한 제목, CSV는 첫 줄에 `id,title`, JSON은 `[{"id":"p1","title":"Wireless headphones"}]` 형식을 사용한다. 제목만 필수다. 중복 ID는 허용하지 않는다. 선택 필드인 category는 표시용이며 source_query와 grade(e/s/c/i)는 검토용이다. 교체는 편집 이력이 없을 때만 가능하다.
-- 전체 연결 예제는 `pip install -e ".[all]"`로 설치한다. 인코더는 Hugging Face ID 또는 `encoders/` 아래의 폴더 이름으로 지정한다. Elasticsearch는 SEARCHFIX_ES_URL 및 SEARCHFIX_ES_INDEX와 필요시 SEARCHFIX_ES_KEY를 설정한다. 색인의 _id와 title이 상품과 일치해야 한다. 외부 검색기에는 조회 및 미리보기 검색어가 전송된다. LangChain과 LlamaIndex의 예제는 로컬 BM25를 호출한다. 직접 연결하려면 `studio(models={"provider": lambda docs: SearchFix.from_provider(fetch, documents=docs)})`처럼 Catalog 기반 Studio에 팩토리를 전달한다.
+- 전체 연결 예제는 `pip install -e ".[all]"`로 설치한다. 인코더는 Hugging Face ID 또는 `encoders/` 아래의 폴더 이름으로 지정한다. Elasticsearch는 SEARCHFIX_ES_URL 및 SEARCHFIX_ES_INDEX와 필요시 SEARCHFIX_ES_KEY를 설정한다. 색인의 _id와 title이 상품과 일치해야 한다. 외부 검색기에는 조회 및 미리보기 검색어가 전송된다. LangChain과 LlamaIndex의 예제는 로컬 BM25를 호출한다. 직접 연결하려면 `studio(models={"provider": lambda docs: SearchFix.from_pretrained(fetch, docs)})`처럼 Catalog 기반 Studio에 팩토리를 전달한다.
 
 ## 관련 검색어
 
@@ -136,20 +137,27 @@ python -m searchfix audit edits.json --provider searchfix.demo:retrieve --json
 
 | 검색기 | 연결 방법 |
 | --- | --- |
-| BM25Okapi | `from_bm25(index, docs, tokenize="words")` |
-| SentenceTransformer | `from_sentence_transformer(model, docs)` |
-| Dense / TF-IDF | `from_dense(encoder, docs)` |
-| BERT | `from_bert(model, docs, tokenizer=tokenizer)` |
-| FAISS | `from_faiss(index, docs, encoder)` |
-| Qdrant | `from_qdrant(client, "products", encoder)` |
-| Elasticsearch | `from_elasticsearch(client, "products", documents=docs)` |
-| LangChain | `from_langchain(retriever, documents=docs)` |
-| LlamaIndex | `from_llamaindex(retriever, documents=docs)` |
-| Hybrid | `from_hybrid(bm25, docs, encoder, dense_weight=0.5)` |
-| Two-Tower | `from_two_tower(query_encoder, document_encoder, docs)` |
-| Custom | `from_provider(retrieve, documents=docs)` |
+| BM25Okapi | `SearchFix.from_pretrained(index, data, tokenize="words")` |
+| SentenceTransformer / TF-IDF | `SearchFix.from_pretrained(model, data)` |
+| Hugging Face | `SearchFix.from_pretrained("BAAI/bge-small-en-v1.5", data)` |
+| BERT | `SearchFix.from_pretrained(model, data, tokenizer=tokenizer)` |
+| FAISS | `SearchFix.from_pretrained(index, data, encoder=encoder)` |
+| Qdrant | `SearchFix.from_pretrained(client, collection="products", encoder=encoder)` |
+| Elasticsearch | `SearchFix.from_pretrained(client, data, index="products")` |
+| LangChain / LlamaIndex | `SearchFix.from_pretrained(retriever, data)` |
+| Hybrid | `SearchFix.from_pretrained([bm25, encoder], data, dense_weight=0.5)` |
+| Two-Tower | `SearchFix.from_pretrained((query_encoder, doc_encoder), data)` |
+| Custom | `SearchFix.from_pretrained(retrieve, data)` |
+| Batch encoder | `SearchFix.from_pretrained(encode, data, backend="dense")` |
+| SearchFix | `SearchFix.from_pretrained("./fixed_model")` |
 
-각 생성 메서드는 `SearchFix`에서 호출하세요. `docs`에는 고유한 `id`와 `title`을 가진 JSON 호환 문서를 인덱스 순서로 넣습니다. 후보 수는 `depth=`, 검토할 검색어는 `watch=`로 설정합니다. SDK는 `.[engines]`, 트랜스포머는 `.[encoder]`로 설치하세요. 응답 형식만 연결해 규칙을 편집하려면 `SearchFix(fn, adapter="opensearch")` 또는 `SearchFix(fn, adapter="bm25s")`를 사용하세요.
+`data`에는 인덱스와 같은 순서로 고유한 `id`와 `title`이 있는 레코드나 pandas DataFrame을 넣습니다. 열 이름이 다르면 `id_col="sku", text_col="name"`을 지정하세요. `depth`는 후보 수, `top_k`는 편집 후 표시할 개수입니다. 일반 함수는 검색기로 해석합니다. 모호하면 `backend="provider"` 또는 `backend="dense"`로 지정하세요. 원시 응답은 `adapter="bm25s"`처럼 연결합니다. SDK는 `.[engines]`, 트랜스포머는 `.[encoder]`로 설치하세요.
+
+- `search.info()`로 연결 방식을 확인하고 `search(query, top_k=5)` 또는 `search([q1, q2])`로 검색합니다. 결과는 `.head(3)`, `.ids`, `.titles`, `.scores`, `.to_dict()`, `.to_pandas()`로 살펴봅니다. 점수는 원 검색기의 값입니다.
+- 매번 새로 조회한 `result`로 `search.move(result, rank=2, to=1)`, `search.swap(result, rank=1, with_rank=3)`, `search.pin(result, rank=1)`, `search.remove(result, rank=2)` 중 하나를 실행하세요. 고정과 숨김은 해당 검색어에서만 작동하며 모델에 함께 저장됩니다.
+- `search.preview(query)`로 영향을 보고 `search.explain(query)`로 순위와 규칙을 확인합니다. `search.generalize()`는 `watch=[...]` 검색어에 대한 제안만 만듭니다. 검토한 뒤 적용하세요.
+- `search.commit("Fix ranking")` 후 `search.history()`, `search.undo()`, `search.redo()`로 이력을 관리합니다. `search.reset()`은 전체 규칙 제거를 준비합니다. `commit` 또는 `discard`로 마무리하세요.
+- `result = search(query, user="alice")`에서 이동한 뒤 `search.commit("My order", user="alice")`로 개인 순위를 저장합니다. 개인 수정은 `.sfix` 작업 공간에만 보존되며 공유 모델에는 포함되지 않습니다.
 
 ### 검색 모델 내보내기
 
@@ -162,7 +170,7 @@ from searchfix.demo import CASE_ID, PHONE_ID, load_products, tokens
 
 products = load_products()
 index = BM25Okapi([tokens(p["title"].partition(" - ")[0]) for p in products])
-editor = SearchFix.from_bm25(index, products, tokenize="words")
+editor = SearchFix.from_pretrained(index, products, tokenize="words")
 editor.prefer("iphone 11 pro max", positive=PHONE_ID, negative=CASE_ID)
 editor.commit("Show the phone before the case")
 updated = editor.update_model(revision="HEAD")
@@ -214,7 +222,7 @@ def build_selective_model(editor):
 - **Dense와 Two-Tower**는 고정된 문서 벡터, 검색어 인코더, 피드백으로 얻은 검색어 변환 가중치를 저장합니다. 저장한 문서를 검색할 때 문서 인코더는 필요 없습니다. BERT는 패딩을 제외한 평균 풀링을 사용합니다. 두 상품의 상대 순위만 지정하므로 1위까지 보장하지는 않습니다.
 - **내부 가중치 수정**은 선택 사항입니다. 호환되는 FP32 BERT 또는 BERT 기반 SentenceTransformer의 원본 편집기에서 `editor.update_model(update_weights=True)`를 호출하세요. 복사본의 마지막 FFN 가중치를 수정하고 모든 활성 비교를 검증합니다. 수정이 불필요하거나 검증에 실패하면 오류를 반환합니다. 문서 벡터는 유지합니다.
 - **FAISS와 Qdrant**는 전체 벡터를 로컬에서 전수 검색하는 모델로 변환합니다. 순차 ID의 Flat IP/L2 또는 이름 없는 Cosine, Dot, Euclid 컬렉션을 지원합니다. 내보내는 동안 쓰기를 중지하세요. Qdrant의 모든 포인트를 읽으므로 전체 행렬을 담을 메모리가 필요합니다.
-- **Elasticsearch, LangChain, LlamaIndex와 사용자 함수**는 내보낼 때 접근이 허용된 전체 문서가 `documents=`에 필요합니다. 로컬 BM25로 재구축하며 `encoder=`를 주면 벡터 검색으로 재구축합니다. 원격 분석기, 필터, 권한, 임의의 랭킹 코드는 복제되지 않습니다. 서비스에서 권한 검사를 다시 적용하세요. 원본에는 쓰지 않습니다.
+- **Elasticsearch, LangChain, LlamaIndex와 사용자 함수**는 내보낼 때 접근이 허용된 전체 문서가 `data=`에 필요합니다. 로컬 BM25로 재구축하며 `encoder=`를 주면 벡터 검색으로 재구축합니다. 원격 분석기, 필터, 권한, 임의의 랭킹 코드는 복제되지 않습니다. 서비스에서 권한 검사를 다시 적용하세요. 원본에는 쓰지 않습니다.
 
 새 폴더나 빈 폴더에 저장하세요. 편집기에서 바로 `save_pretrained()`를 호출해도 됩니다. 신뢰하는 경로만 로드하세요. 독립 저장할 검색어 인코더는 표준 SentenceTransformer, 토크나이저를 갖춘 BERT 또는 내장 분석기를 쓰는 학습된 TfidfVectorizer여야 합니다. 복원 시 해당 라이브러리를 설치하세요. 임의의 파이썬 함수는 메모리에서만 지원합니다. 수정 이력은 `save()`와 `SearchFix.load(..., engine=...)`로 관리하세요.
 
@@ -252,7 +260,7 @@ user.remove(event)
 | 여러 검색어의 공통 수정 방향 활용 | [SubspaceEncoder](../searchfix/update_model/subspace.py) |
 | 한 번 조회한 후보 재정렬 | [OnePassRanker](../searchfix/update_model/ranking.py) |
 
-일반 규칙 수정은 인코더 가중치를 변경하지 않습니다. [02 Connect Models](../examples/02_Connect_Models.ipynb)에서 MiniLM을 사용하려면 첫 셀에서 `PRETRAINED=True`로 설정한 뒤 `from_dense` 또는 `from_hybrid`의 `tfidf`를 `st`로 바꾸세요. UMAP에는 `.[map]`이 필요합니다. 검색어와 제목은 승인된 모델 제공자에게만 전송하세요.
+일반 규칙 수정은 인코더 가중치를 변경하지 않습니다. [02 Connect Models](../examples/02_Connect_Models.ipynb)에서 MiniLM을 사용하려면 첫 셀에서 `PRETRAINED=True`로 설정한 뒤 `from_pretrained`의 `tfidf`를 `st`로 바꾸세요. UMAP에는 `.[map]`이 필요합니다. 검색어와 제목은 승인된 모델 제공자에게만 전송하세요.
 
 우선순위 비교는 `prefer()`로 기록합니다. 검색 편집기와 사용자 프로필에는 상품 ID를, 인코더에는 문서 텍스트를 전달하세요. 컴파일한 모델, 적용 범위를 지원하는 인코더, 개인 프로필은 `edit_scopes({event_id: {"include": ["phone"]}})`로 범위를 바꿀 수 있습니다. 반환된 복사본을 사용하세요.
 

@@ -24,16 +24,17 @@ The BM25 example indexes short Amazon ESCI titles and returns a case first. Move
 from searchfix import SearchFix
 from searchfix.demo import retrieve
 
-search = SearchFix(
+search = SearchFix.from_pretrained(
     retrieve, watch=["iphone 11 pro max unlocked", "iphone 11 pro max case"]
 )
-search.prefer("iphone 11 pro max", positive="4334-e-1", negative="6579-i-1")
-print(search("iphone 11 pro max").labels[0])
+before = search("iphone 11 pro max")
+search.move(before, rank=2, to=1)
+print(search("iphone 11 pro max").titles[0])
 ```
 
 For precomputed candidates, use `PairEditor()` with a `Batch`. Call `editor.prefer(query, batch, positive, negative)`, then preview and commit the returned edit.
 
-For a visual selection, use the displayed result directly with `search.fix(result, prefer=2, over=1)`. Positions start at 1. If the list changes, fetch it again before editing.
+For a visual selection, use the displayed result directly with `search.move(result, rank=2, to=1)`. Positions start at 1. If the list changes, fetch it again before editing.
 
 ## Studio
 
@@ -80,7 +81,7 @@ Open **Model** in the GUI example. **Base model** indexes the current catalog. *
 
 Use **Catalog → Add data** to download templates. Import UTF-8 titles one per line, CSV with an id,title header or JSON such as `[{"id":"p1","title":"Wireless headphones"}]`. Only title is required. Supply unique IDs for stable references, category for display and source_query with grade (e/s/c/i) for review. Replacement requires a workspace with no edit history.
 
-Install `pip install -e ".[all]"` for the full example. Specify a Hugging Face ID or directory under encoders/. Set SEARCHFIX_ES_URL and SEARCHFIX_ES_INDEX with optional SEARCHFIX_ES_KEY to use a matching Elasticsearch index with the same _id and title fields. External retrievers receive searches and preview queries. The LangChain and LlamaIndex examples wrap catalog BM25. Register a custom factory on a Catalog workspace with `studio(models={"provider": lambda docs: SearchFix.from_provider(fetch, documents=docs)})`.
+Install `pip install -e ".[all]"` for the full example. Specify a Hugging Face ID or directory under encoders/. Set SEARCHFIX_ES_URL and SEARCHFIX_ES_INDEX with optional SEARCHFIX_ES_KEY to use a matching Elasticsearch index with the same _id and title fields. External retrievers receive searches and preview queries. The LangChain and LlamaIndex examples wrap catalog BM25. Register a custom factory on a Catalog workspace with `studio(models={"provider": lambda docs: SearchFix.from_pretrained(fetch, docs)})`.
 
 ## Related queries
 
@@ -138,24 +139,31 @@ Replace `retrieve` with a function that accepts one query and returns ordered ca
 
 | Provider | Connection |
 | --- | --- |
-| BM25Okapi | `from_bm25(index, docs, tokenize="words")` |
-| SentenceTransformer | `from_sentence_transformer(model, docs)` |
-| Dense / TF-IDF | `from_dense(encoder, docs)` |
-| BERT | `from_bert(model, docs, tokenizer=tokenizer)` |
-| FAISS | `from_faiss(index, docs, encoder)` |
-| Qdrant | `from_qdrant(client, "products", encoder)` |
-| Elasticsearch | `from_elasticsearch(client, "products", documents=docs)` |
-| LangChain | `from_langchain(retriever, documents=docs)` |
-| LlamaIndex | `from_llamaindex(retriever, documents=docs)` |
-| Hybrid | `from_hybrid(bm25, docs, encoder, dense_weight=0.5)` |
-| Two-Tower | `from_two_tower(query_encoder, document_encoder, docs)` |
-| Custom | `from_provider(retrieve, documents=docs)` |
+| BM25Okapi | `SearchFix.from_pretrained(index, data, tokenize="words")` |
+| SentenceTransformer / TF-IDF | `SearchFix.from_pretrained(model, data)` |
+| Hugging Face | `SearchFix.from_pretrained("BAAI/bge-small-en-v1.5", data)` |
+| BERT | `SearchFix.from_pretrained(model, data, tokenizer=tokenizer)` |
+| FAISS | `SearchFix.from_pretrained(index, data, encoder=encoder)` |
+| Qdrant | `SearchFix.from_pretrained(client, collection="products", encoder=encoder)` |
+| Elasticsearch | `SearchFix.from_pretrained(client, data, index="products")` |
+| LangChain / LlamaIndex | `SearchFix.from_pretrained(retriever, data)` |
+| Hybrid | `SearchFix.from_pretrained([bm25, encoder], data, dense_weight=0.5)` |
+| Two-Tower | `SearchFix.from_pretrained((query_encoder, doc_encoder), data)` |
+| Custom | `SearchFix.from_pretrained(retrieve, data)` |
+| Batch encoder | `SearchFix.from_pretrained(encode, data, backend="dense")` |
+| SearchFix | `SearchFix.from_pretrained("./fixed_model")` |
 
-Call each factory on `SearchFix`. Use ordered JSON records with unique `id` and `title` fields. Pass `depth=` for the candidate count and `watch=` for review. Install `.[engines]` for SDKs and `.[encoder]` for transformers. For raw response formats, use e.g. `SearchFix(fn, adapter="opensearch")` or `SearchFix(fn, adapter="bm25s")` for workspace edits.
+Pass ordered records or a pandas DataFrame with unique `id` and `title` columns. Use `id_col="sku", text_col="name"` for other names. Keep index order. Set `depth` for retrieval and `top_k` for display after editing. Plain functions default to search providers. Set `backend="dense"` for a batch encoder or `backend="provider"` to force a search function. Use `adapter="bm25s"` for raw responses. Install `.[engines]` for SDKs and `.[encoder]` for transformers.
+
+- Inspect `search.info()`, then call `search(query, top_k=5)` or `search([q1, q2])`. Results expose `.head(3)`, `.ids`, `.titles`, original `.scores`, `.to_dict()` and `.to_pandas()`.
+- On a fresh result, use `search.move(result, rank=2, to=1)`, `search.swap(result, rank=1, with_rank=3)`, `search.pin(result, rank=1)` or `search.remove(result, rank=2)`. Pins and hidden items are query-specific display rules included in model exports.
+- Use `search.preview(query)` for impact and `search.explain(query)` for ranks and rules. With `watch=[...]`, `search.generalize()` proposes transfers for review before application.
+- After `search.commit("Fix ranking")`, use `search.history()`, `search.undo()` and `search.redo()`. Calling `search.reset()` stages clearing all rules. Commit or discard to finish.
+- Move a row in `result = search(query, user="alice")`, then call `search.commit("My order", user="alice")`. Private edits persist in `.sfix` workspaces and stay out of shared models.
 
 ### Export a search model
 
-The same steps work with any factory above. Replace the factory line to switch providers.
+Keep the editing steps and change the model passed to `from_pretrained` to switch providers.
 
 ```python
 from rank_bm25 import BM25Okapi
@@ -164,7 +172,7 @@ from searchfix.demo import CASE_ID, PHONE_ID, load_products, tokens
 
 products = load_products()
 index = BM25Okapi([tokens(p["title"].partition(" - ")[0]) for p in products])
-editor = SearchFix.from_bm25(index, products, tokenize="words")
+editor = SearchFix.from_pretrained(index, products, tokenize="words")
 editor.prefer("iphone 11 pro max", positive=PHONE_ID, negative=CASE_ID)
 editor.commit("Show the phone before the case")
 updated = editor.update_model(revision="HEAD")
@@ -216,7 +224,7 @@ Here `conservative` requires a larger margin to move a result. Use `True` to all
 - **Dense and Two-Tower** save fixed document vectors, the query encoder and a learned query projection. The document tower is unnecessary for serving this snapshot. For BERT, SearchFix uses attention-mask mean pooling. A comparison does not guarantee first place.
 - **Backbone editing** is optional. Run `editor.update_model(update_weights=True)` on a fresh compatible FP32 BERT tower, including BERT-based SentenceTransformers. It modifies a copy of the final feed-forward layer and checks every active pair. It raises if the change is unnecessary or cannot be verified. Document vectors stay fixed.
 - **FAISS and Qdrant** become local exhaustive vector indexes. Use sequential Flat IP/L2 or an unnamed Cosine, Dot or Euclid collection. Freeze writes during export. Qdrant reads every point. Budget memory for the full matrix.
-- **Elasticsearch, LangChain, LlamaIndex and custom functions** need a complete authorized `documents=` catalog for export. SearchFix rebuilds local BM25 by default or dense search with `encoder=`. It cannot reproduce remote analyzers, filters, access controls or arbitrary ranking code. Reapply permissions before serving. The source is never written to.
+- **Elasticsearch, LangChain, LlamaIndex and custom functions** need a complete authorized `data=` catalog for export. SearchFix rebuilds local BM25 by default or dense search with `encoder=`. It cannot reproduce remote analyzers, filters, access controls or arbitrary ranking code. Reapply permissions before serving. The source is never written to.
 
 Use a new or empty folder. `save_pretrained()` can also compile directly from the editor. Load only trusted directories. A portable query encoder must be a standard local SentenceTransformer, BERT with tokenizer or fitted scikit-learn TfidfVectorizer with built-in analyzers. Install the corresponding runtime to reload. A Python callable works in memory only. Keep `save()` and `SearchFix.load(..., engine=...)` for the editable workspace.
 
@@ -254,7 +262,7 @@ user.remove(event)
 | Share correction directions across queries | [SubspaceEncoder](../searchfix/update_model/subspace.py) |
 | Rerank one set of retrieved candidates | [OnePassRanker](../searchfix/update_model/ranking.py) |
 
-Ordinary rule edits leave encoder weights unchanged. In [02 Connect Models](../examples/02_Connect_Models.ipynb), set `PRETRAINED=True` and use `st` in place of `tfidf` in `from_dense` or `from_hybrid` to try MiniLM. Install `.[map]` for UMAP. Only send queries and titles to approved model providers.
+Ordinary rule edits leave encoder weights unchanged. In [02 Connect Models](../examples/02_Connect_Models.ipynb), set `PRETRAINED=True` and use `st` in place of `tfidf` in `from_pretrained` to try MiniLM. Install `.[map]` for UMAP. Only send queries and titles to approved model providers.
 
 Use `prefer()` to record a comparison. Pass product IDs to the search editor and user profile, and document text to the encoder. Use `edit_scopes({event_id: {"include": ["phone"]}})` on a compiled model, scoped encoder or personal profile. Keep the returned copy.
 

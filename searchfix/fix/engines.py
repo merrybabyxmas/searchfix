@@ -189,7 +189,9 @@ def faiss(index, documents, encoder, depth, distance):
             kind="faiss",
         )
 
-    return Connected(fetch, snapshot)
+    result = Connected(fetch, snapshot)
+    result.documents = documents
+    return result
 
 
 def qdrant(client, collection, encoder, depth, distance):
@@ -263,7 +265,7 @@ def catalog_provider(fetch, documents, encoder, depth):
 
         if docs is None:
             raise ValueError(
-                "Supply the complete documents= catalog to build an independent local model"
+                "Supply the complete data= catalog to build an independent local model"
             )
         rows = records(docs)
         if encoder is not None:
@@ -277,7 +279,9 @@ def catalog_provider(fetch, documents, encoder, depth):
             raise ValueError("Cannot index empty titles")
         return bm25(BM25Okapi(corpus), rows, "words", depth)
 
-    return Connected(fetch, snapshot)
+    result = Connected(fetch, snapshot)
+    result.documents = docs
+    return result
 
 
 def retriever(source, documents, encoder, depth, *, llama=False):

@@ -32,6 +32,41 @@ class Snapshot(Sequence):
     labels: tuple = field(repr=False)
     raw: tuple = field(repr=False)
     owner: object = field(repr=False)
+    scores: tuple = field(default=(), repr=False)
+    user: str | None = field(default=None, repr=False)
+
+    def __post_init__(self):
+        if not self.scores:
+            object.__setattr__(self, "scores", (None,) * len(self.ids))
+
+    @property
+    def titles(self):
+        return self.labels
+
+    def head(self, n=5):
+        from dataclasses import replace
+
+        if type(n) is not int or n < 0:
+            raise ValueError("Expected a nonnegative row count")
+        return replace(
+            self,
+            ids=self.ids[:n],
+            items=self.items[:n],
+            labels=self.labels[:n],
+            scores=self.scores[:n],
+        )
+
+    def to_dict(self):
+        """Return display rows, with original provider scores where available."""
+        return [
+            dict(rank=i, id=d, title=t, score=s)
+            for i, (d, t, s) in enumerate(zip(self.ids, self.labels, self.scores), 1)
+        ]
+
+    def to_pandas(self):
+        import pandas as pd
+
+        return pd.DataFrame(self.to_dict(), columns=["rank", "id", "title", "score"])
 
     def __str__(self):
         return (
@@ -51,8 +86,13 @@ class Snapshot(Sequence):
     def _repr_html_(self):
         return table(
             self.query,
-            ("Rank", "ID", "Title"),
-            ((n, i, t) for n, (i, t) in enumerate(zip(self.ids, self.labels), 1)),
+            ("Rank", "ID", "Title", "Score"),
+            (
+                (n, i, t, "" if s is None else f"{s:.5g}")
+                for n, (i, t, s) in enumerate(
+                    zip(self.ids, self.labels, self.scores), 1
+                )
+            ),
         )
 
 
@@ -66,7 +106,10 @@ class Diff:
     @property
     def moves(self):
         old = {v: i for i, v in enumerate(self.before, 1)}
-        return [(d, old[d], j) for j, d in enumerate(self.after, 1) if old[d] != j]
+        current = set(self.after)
+        return [
+            (d, old.get(d), j) for j, d in enumerate(self.after, 1) if old.get(d) != j
+        ] + [(d, i, None) for d, i in old.items() if d not in current]
 
     def __str__(self):
         return (
@@ -82,12 +125,14 @@ class Diff:
         pos = {v: i for i, v in enumerate(self.before, 1)}
 
         def rows():
-            for j, (a, b) in enumerate(zip(self.before, self.after), 1):
-                d = pos[b] - j
+            from itertools import zip_longest
+
+            for j, (a, b) in enumerate(zip_longest(self.before, self.after), 1):
+                d = pos.get(b, j) - j
                 yield (
                     j,
-                    f"{a} · {self.titles[a]}",
-                    f"{b} · {self.titles[b]}",
+                    f"{a} · {self.titles[a]}" if a else "—",
+                    f"{b} · {self.titles[b]}" if b else "—",
                     ("↑" if d > 0 else "↓") + str(abs(d)) if d else "—",
                 )
 

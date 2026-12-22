@@ -49,6 +49,9 @@ class Workspace:
             raise ValueError("Reserved stage name")
         self._rules = ()
         self._log = []
+        self._redo = []
+        self._undo = None
+        self._user = None
         self._last = ContextVar("last_result", default=None)
         self._owner = object()
 
@@ -89,6 +92,12 @@ class Workspace:
             raw = adapt(self._adapter, raw)
         elif self._adapter is not None:
             raw = self._adapter(raw)
+        if isinstance(raw, Snapshot):
+            return (
+                raw.ids,
+                dict(zip(raw.ids, raw.items)),
+                raw.scores if None not in raw.scores else None,
+            )
         if isinstance(raw, Batch):
             ids, rows = raw.ids, raw.items
         else:
@@ -110,9 +119,26 @@ class Workspace:
     def _order(self, q, ids, rules):
         return arrange(ids, (r for r in rules if r.query == q))
 
-    def __call__(self, query, *, revision=None):
-        raw, rows = self._source(query)
-        ids = self._order(query, raw, self._resolve(revision))
+    def __call__(self, query, *, revision=None, top_k=None):
+        if top_k is not None and (type(top_k) is not int or top_k < 1):
+            raise ValueError("top_k must be a positive integer")
+        if isinstance(query, (list, tuple)):
+            return [self(q, revision=revision, top_k=top_k) for q in query]
+        if not isinstance(query, str):
+            raise TypeError("Expected a query string or list of queries")
+        raw, rows, values = self._response(query)
+        if values is None:
+
+            def score(row):
+                try:
+                    return float(_get(row, "score"))
+                except (KeyError, AttributeError, ValueError, TypeError):
+                    return None
+
+            scores = {d: score(row) for d, row in rows.items()}
+        else:
+            scores = dict(zip(raw, map(float, values)))
+        ids = self._order(query, raw, self._resolve(revision))[:top_k]
         titles = self._labels(rows)
         snap = Snapshot(
             query,
@@ -121,6 +147,8 @@ class Workspace:
             tuple(titles[d] for d in ids),
             raw,
             self._owner,
+            tuple(scores[d] for d in ids),
+            self._user,
         )
         if revision is None:
             self._last.set(snap)
@@ -150,7 +178,11 @@ class Workspace:
 
         return Preview(
             self,
-            self.watch if queries is None else queries,
+            self.watch
+            if queries is None
+            else [queries]
+            if isinstance(queries, str)
+            else queries,
             judge,
             threshold,
             strategy=strategy,
@@ -234,11 +266,27 @@ class Workspace:
 
         return SearchModel.build(self, **options)
 
-    def generalize(self, queries, **options):
+    def generalize(self, queries=None, **options):
         """Propose cross-query corrections without changing the workspace."""
         from searchfix.generalize.transfer import propose
 
-        return propose(self, queries, **options)
+        if queries is None:
+            if not self.watch:
+                raise ValueError("Pass queries or set watch= before generalizing")
+            queries = self.watch
+        return propose(
+            self, [queries] if isinstance(queries, str) else queries, **options
+        )
+
+    def explain(self, query):
+        """Show retrieved and edited ranks, including the rules responsible."""
+        result = self(query)
+        return dict(
+            query=query,
+            before=result.raw,
+            after=result.ids,
+            rules=[asdict(r) for r in self.rules if r.query == query],
+        )
 
     def fix(self, query, *, prefer, over):
         """Stage a pair and its regression check. Integer ranks require a current snapshot."""
@@ -253,13 +301,13 @@ class Workspace:
                     snap is None
                     or snap.owner is not self._owner
                     or snap.query != q
-                    or snap.ids != before
+                    or snap.ids != before[: len(snap)]
                     or snap.raw != raw
                 ):
                     raise StaleResult(
                         "Refresh this query and check the displayed ranks"
                     )
-                if isinstance(ref, bool) or not 1 <= ref <= len(before):
+                if isinstance(ref, bool) or not 1 <= ref <= len(snap):
                     raise IndexError("Ranks start at 1")
                 return before[ref - 1]
             if not isinstance(ref, str) or ref not in rows:
@@ -271,21 +319,43 @@ class Workspace:
         self._last.set(None)
         return Diff(q, before, self._order(q, raw, self._rules), titles)
 
-    def move(self, snapshot, *, rank, to):
-        """Move a displayed row to a 1-based slot, preserving the other rows."""
+    def _display(self, snapshot, *ranks):
         if not isinstance(snapshot, Snapshot) or snapshot.owner is not self._owner:
             raise StaleResult("Refresh this ranking before moving a row")
-        q = snapshot.query
-        raw = self._source(q)[0]
-        if raw != snapshot.raw or self._order(q, raw, self.rules) != snapshot.ids:
+        raw = self._source(snapshot.query)[0]
+        ids = self._order(snapshot.query, raw, self.rules)
+        if raw != snapshot.raw or ids[: len(snapshot)] != snapshot.ids:
             raise StaleResult("The results changed. Search again.")
-        if any(type(v) is not int or not 1 <= v <= len(raw) for v in (rank, to)):
+        if any(type(v) is not int or not 1 <= v <= len(snapshot) for v in ranks):
             raise IndexError("Use a displayed rank")
+        return list(ids)
+
+    def move(self, snapshot, *, rank, to):
+        """Move a displayed row to a 1-based slot, preserving the other rows."""
+        target = self._display(snapshot, rank, to)
         if rank == to:
             return
-        target = list(snapshot.ids)
         moved = target.pop(rank - 1)
         target.insert(to - 1, moved)
+        self._reorder(snapshot, target, rank, to, moved)
+
+    def swap(self, snapshot, *, rank, with_rank):
+        target = self._display(snapshot, rank, with_rank)
+        if rank == with_rank:
+            return
+        i, j = rank - 1, with_rank - 1
+        target[i], target[j] = target[j], target[i]
+        self._reorder(snapshot, target, rank, with_rank, target[j])
+
+    def pin(self, snapshot, *, rank):
+        """Keep this item at its displayed position for this query."""
+        ids = self._display(snapshot, rank)
+        self._stage(
+            Rule(snapshot.query, ids[rank - 1], top_k=rank, enabled=False, action="pin")
+        )
+
+    def _reorder(self, snapshot, target, rank, to, moved):
+        q, raw = snapshot.query, snapshot.raw
         pos = {d: i for i, d in enumerate(target)}
         draft = [
             r
@@ -334,8 +404,24 @@ class Workspace:
         self._stage(rule)
         return rule
 
-    def remove(self, rule):
+    def remove(self, rule, *, rank=None):
         """Explicitly drop a check, including any linked correction."""
+        if rank is not None:
+            ids = self._display(rule, rank)
+            d = ids[rank - 1]
+            q = rule.query
+            draft = [
+                r
+                for r in self.rules
+                if not (
+                    r.query == q and d in (r.prefer, r.over) and (r.enabled or r.action)
+                )
+            ]
+            draft.append(Rule(q, d, top_k=rank, enabled=False, action="remove"))
+            validate(draft)
+            self._rules = tuple(draft)
+            self._last.set(None)
+            return
         if rule not in self._rules:
             raise KeyError(rule)
         self._rules = tuple(r for r in self._rules if r != rule)
@@ -380,10 +466,14 @@ class Workspace:
         if not report.ok:
             raise Conflict(str(report))
         rev = history.Revision.create(self.head, message, self._rules)
+        if self._undo is None:
+            self._undo = [r.rules for r in self._log]
+        self._undo.append(rev.rules)
+        self._redo.clear()
         self._log.append(rev)
         return rev.id
 
-    def log(self):
+    def history(self):
         return tuple(reversed(self._log))
 
     def discard(self):
@@ -406,11 +496,36 @@ class Workspace:
 
     def undo(self):
         if self.dirty:
+            draft = self.rules
             self.discard()
+            self._redo.append((draft, True))
             return self.head
-        if not self._log:
+        states = [r.rules for r in self._log] if self._undo is None else self._undo
+        if not states:
             raise ValueError("No revisions")
-        return self.revert(self.head)
+        remaining = states[:-1]
+        redo = self._redo + [(states[-1], False)]
+        result = self._restore(remaining[-1] if remaining else (), "Undo last edit")
+        self._undo, self._redo = remaining, redo
+        return result
+
+    def redo(self):
+        if self.dirty or not self._redo:
+            raise ValueError("No available redo")
+        rules, draft = self._redo[-1]
+        remaining = self._redo[:-1]
+        if draft:
+            self._rules = rules
+            result = self.head
+        else:
+            result = self._restore(rules, "Redo last edit")
+        self._redo = remaining
+        return result
+
+    def reset(self):
+        """Stage removal of all workspace rules. Commit or discard to finish."""
+        self._rules = ()
+        self._last.set(None)
 
     def revert(self, rev):
         i = self._index(rev)
@@ -440,11 +555,13 @@ class Workspace:
             raise KeyError(d)
         trace = [("raw", raw.index(d) + 1)]
         for rev in self._log:
-            pos = self._order(query, raw, rev.rules).index(d) + 1
+            order = self._order(query, raw, rev.rules)
+            pos = order.index(d) + 1 if d in order else None
             if pos != trace[-1][1]:
                 trace.append((rev.id, pos))
         if self.dirty:
-            trace.append(("draft", self._order(query, raw, self._rules).index(d) + 1))
+            order = self._order(query, raw, self.rules)
+            trace.append(("draft", order.index(d) + 1 if d in order else None))
         return trace
 
     def diagnose(self, query, expected=None):

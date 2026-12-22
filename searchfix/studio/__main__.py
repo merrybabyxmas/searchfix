@@ -40,7 +40,7 @@ def main():
             path, engine=Catalog(data["catalog"]), watch=data.get("watch", SHOP_WATCH)
         )
     else:
-        search = SearchFix(Catalog(Catalog.sample()), watch=SHOP_WATCH)
+        search = SearchFix.from_pretrained(Catalog(Catalog.sample()), watch=SHOP_WATCH)
     encoder = os.getenv(
         "SEARCHFIX_PAIR_ENCODER", "cross-encoder/ms-marco-MiniLM-L-6-v2"
     )

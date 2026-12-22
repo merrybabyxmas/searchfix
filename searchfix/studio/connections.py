@@ -15,7 +15,7 @@ def langchain(docs):
             Document(page_content=d["title"], id=d["id"]) for d in catalog(q)[:100]
         ]
     )
-    return SearchFix.from_langchain(retriever, documents=docs)
+    return SearchFix.from_pretrained(retriever, docs)
 
 
 def llamaindex(docs):
@@ -31,7 +31,7 @@ def llamaindex(docs):
                 for d in catalog(query_bundle.query_str)[:100]
             ]
 
-    return SearchFix.from_llamaindex(ProductRetriever(), documents=docs)
+    return SearchFix.from_pretrained(ProductRetriever(), docs)
 
 
 def provider(docs):
@@ -46,7 +46,7 @@ def provider(docs):
             if scores[i]
         ]
 
-    return SearchFix.from_provider(fetch, documents=docs)
+    return SearchFix.from_pretrained(fetch, docs)
 
 
 MODELS = {"langchain": langchain, "llamaindex": llamaindex, "provider": provider}

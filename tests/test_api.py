@@ -16,7 +16,7 @@ from searchfix.cli import main
 
 
 def test_rules_and_reload(tmp_path):
-    s = SearchFix(engine=retrieve, watch=WATCH)
+    s = SearchFix.from_pretrained(retrieve, watch=WATCH)
     assert isinstance(s, Workspace)
     s.prefer("pixel 8", positive="device", negative="case", generalize=True)
     assert s(WATCH[0]).ids[0] == "device" and s(WATCH[1]).ids[0] == "case"
@@ -35,7 +35,7 @@ def test_transaction():
             raise RuntimeError
         return retrieve(q)
 
-    s = SearchFix(fetch, watch=["broken"])
+    s = SearchFix.from_pretrained(fetch, watch=["broken"])
     with pytest.raises(RuntimeError):
         s.prefer("pixel 8", positive="device", negative="case", generalize=True)
     assert not s.rules
@@ -45,7 +45,7 @@ def test_transaction():
     "mode,policy", [("auto", "tiered"), ("safe", "taper"), ("aggressive", "adaptive")]
 )
 def test_private(tmp_path, mode, policy):
-    s = SearchFix(pens, catalog=catalog(), mode=mode)
+    s = SearchFix.from_pretrained(pens, catalog=catalog(), mode=mode)
     me = s.user("private-name")
     assert isinstance(me.profile, PersonalProfile)
     event = me.dislike("blue")
@@ -77,7 +77,7 @@ def test_negative_and_one_request():
         calls.append(q)
         return pens(q)
 
-    s = SearchFix(fetch, catalog=catalog(), mode="aggressive")
+    s = SearchFix.from_pretrained(fetch, catalog=catalog(), mode="aggressive")
     me = s.user("test")
     e = me.dislike("blue")
     assert me("pen", k=2)[0]["id"] == "a"
@@ -90,11 +90,13 @@ def test_negative_and_one_request():
 
 def test_invalid():
     with pytest.raises(ValueError):
-        SearchFix(pens, mode="typo")
+        SearchFix.from_pretrained(pens, mode="typo")
     with pytest.raises(TypeError):
-        SearchFix(pens, engine=pens)
+        SearchFix.from_pretrained(pens, unexpected=True)
     with pytest.raises(ValueError):
-        SearchFix(pens).prefer("q", positive="a", negative="b", generalize=True)
+        SearchFix.from_pretrained(pens).prefer(
+            "q", positive="a", negative="b", generalize=True
+        )
 
 
 def test_public_imports():
@@ -124,12 +126,12 @@ def test_editor_imports_only_required_modules():
             """
 import sys
 from searchfix import SearchFix
-editor = SearchFix(lambda q: [])
+editor = SearchFix.from_pretrained(lambda q: [])
 assert "searchfix.personalize.model" not in sys.modules
 assert "searchfix.studio.server" not in sys.modules
 from searchfix import IndividualSpace
 catalog = IndividualSpace(["a", "b"], [[1, 0], [0, 1]], version="1")
-SearchFix(lambda q: [], catalog=catalog).user("alex").like("a")
+SearchFix.from_pretrained(lambda q: [], catalog=catalog).user("alex").like("a")
 for module in ("generalize.model", "generalize.transfer", "update_model.encoder", "generalize.extraction", "update_model.subspace", "update_model.ranking"):
     assert "searchfix." + module not in sys.modules, module
 """,
@@ -139,7 +141,7 @@ for module in ("generalize.model", "generalize.transfer", "update_model.encoder"
 
 
 def test_personal_event_lifecycle(tmp_path):
-    search = SearchFix(pens, catalog=catalog())
+    search = SearchFix.from_pretrained(pens, catalog=catalog())
     user = search.user("alex")
     event = user.prefer(positive="red", negative="blue")
     user.disable(event)
@@ -158,7 +160,7 @@ def test_cli(tmp_path, monkeypatch, capsys):
     provider = tmp_path / "myprovider.py"
     provider.write_text("def search(q):return ['a','b']")
     monkeypatch.syspath_prepend(str(tmp_path))
-    s = SearchFix(lambda q: ["a", "b"])
+    s = SearchFix.from_pretrained(lambda q: ["a", "b"])
     s.fix("q", prefer="b", over="a")
     s.save(path)
     call = ["test", str(path), "--provider", "myprovider:search", "--json"]
@@ -243,3 +245,97 @@ class TestWalkthroughs:
         user = scope["me"]
         assert len(user.profile.edits) == (0 if choice == "Skip" else 3)
         assert ("Red" if choice == "Red" else "Blue") in user("sneakers")[0]["title"]
+
+
+def test_unified_results_and_edits():
+    rows = [dict(id=str(i), title=f"<{i}>", score=4 - i) for i in range(4)]
+    search = SearchFix.from_pretrained(lambda q: rows)
+    first, other = search(["one", "two"], top_k=3)
+    assert first.scores == (4, 3, 2) and first.titles == ("<0>", "<1>", "<2>")
+    assert "&lt;0&gt;" in first._repr_html_()
+    assert first.head(1).to_dict() == [dict(rank=1, **rows[0])]
+    assert other.query == "two"
+    search.swap(first, rank=1, with_rank=3)
+    assert search("one").ids == ("2", "1", "0", "3")
+    assert search("one").scores == (2, 3, 4, 1)
+    search.commit("swap")
+    search.move(search("one").head(2), rank=2, to=1)
+    search.commit("move")
+    search.undo()
+    search.undo()
+    assert search("one").ids[0] == "0"
+    search.redo()
+    search.redo()
+    assert search("one").ids[0] == "1"
+    search.reset()
+    assert search("one").ids[0] == "0"
+    search.discard()
+    assert search.explain("one")["after"][0] == "1"
+    assert search.history() and search.info()["feedback"]
+    with pytest.raises(ValueError):
+        search("one", top_k=0)
+
+
+def test_private_moves(tmp_path):
+    def fetch(q):
+        return ["a", "b", "c"]
+
+    s = SearchFix.from_pretrained(fetch)
+    s.move(s("q", user="alice"), rank=2, to=1)
+    s.commit("my order")
+    assert not s.history() and len(s.history(user="alice")) == 1
+    assert s("q", user="bob").ids == s("q").ids
+    path = tmp_path / "private.sfix"
+    s.save(path)
+    restored = SearchFix.load(path, fetch)
+    assert restored("q", user="alice").ids == ("b", "a", "c")
+    restored.undo(user="alice")
+    assert restored("q", user="alice").ids == s("q").ids
+    restored.redo(user="alice")
+    assert restored("q", user="alice").ids[0] == "b"
+
+
+@pytest.mark.integration
+def test_readme_round_trip(tmp_path, monkeypatch):
+    markdown = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+    monkeypatch.chdir(tmp_path)
+    scope = {}
+    for block in re.findall(r"```python\n(.*?)\n```", markdown, re.S):
+        exec(block, scope)
+    q = scope["query"]
+    before = scope["before"]
+    assert before.ids[:2] == ("6579-i-1", "4334-e-1")
+    after = scope["loaded"](q)
+    assert after.ids[:2] == before.ids[1::-1]
+    assert scope["model"](q).ids == after.ids
+    assert after.head(2).to_pandas().id.tolist() == list(after.ids[:2])
+    for i, row in scope["data"].head(3).iterrows():
+        assert f"| {i} | {row.id} | {row.title} |" in markdown
+
+
+@pytest.mark.integration
+def test_frame_and_display_rules(tmp_path):
+    import pandas as pd
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    frame = pd.DataFrame(
+        {"sku": [1, 2, 3, 4], "name": ["red", "green", "blue", "gold"]}
+    )
+    model = TfidfVectorizer().fit(frame.name)
+    s = SearchFix.from_pretrained(model, frame, id_col="sku", text_col="name")
+    assert s.info()["documents"] == 4
+    s.pin(s("red"), rank=1)
+    s.remove(s("red"), rank=2)
+    s.commit("keep red, hide green")
+    assert s("red").ids == ("1", "3", "4")
+    assert s("green").ids[0] == "2"
+    s.save_pretrained(tmp_path)
+    restored = SearchFix.from_pretrained(tmp_path)
+    assert restored("red").ids == s("red").ids
+    assert restored("green").ids == s("green").ids
+    with pytest.raises(ValueError, match="id_col"):
+        SearchFix.from_pretrained(model, frame)
+    with pytest.raises(ValueError, match="already"):
+        SearchFix.from_pretrained(tmp_path, frame)
+    with pytest.raises(TypeError, match="Unexpected"):
+        SearchFix.from_pretrained(model, ["abc"], collection="oops")

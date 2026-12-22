@@ -25,7 +25,7 @@ from searchfix.generalize.ranking import promote
 
 
 def demo(fn=retrieve, **options):
-    ws = SearchFix(fn)
+    ws = SearchFix.from_pretrained(fn)
     ws.fix(ws("pixel 8"), prefer=2, over=1)
     ws.commit("Manual")
     plan = ws.generalize(
@@ -132,8 +132,7 @@ class TestReview:
         assert not ws.generalize(
             ["phone 15"], score=scores, background=["unrelated 7"]
         ).proposals
-        with pytest.raises(TypeError):
-            ws.generalize("q")
+        assert ws.generalize("q").proposals == ws.generalize(["q"]).proposals
         with pytest.raises(ValueError):
             ws.generalize(["other"], sources=["unknown"])
 
@@ -181,7 +180,7 @@ class TestReview:
 
 class TestPreview:
     def test_flow(self, tmp_path):
-        ws = SearchFix(
+        ws = SearchFix.from_pretrained(
             lambda q: apple_results(),
             watch=["apple phone", "apple fruit", "apple phone new"],
         )
@@ -212,7 +211,7 @@ class TestPreview:
         data = {
             q: apple_results() for q in ["apple", "apple phone", "apple phone black"]
         }
-        ws = SearchFix(data.__getitem__, watch=list(data))
+        ws = SearchFix.from_pretrained(data.__getitem__, watch=list(data))
         ws.prefer("apple", positive="b", negative="a")
         plan = ws.preview()
         data["apple phone black"][0]["title"] = "changed"
@@ -225,7 +224,7 @@ class TestPreview:
         assert ws.preview().rows[1].decision == "protected"
 
     def test_judge(self):
-        ws = SearchFix(lambda q: apple_results())
+        ws = SearchFix.from_pretrained(lambda q: apple_results())
         ws.prefer("apple", positive="b", negative="a")
         with pytest.raises(ValueError):
             ws.preview(["mobile"], judge=lambda *args: float("nan"))
@@ -235,7 +234,7 @@ class TestPreview:
 
     def test_stale_source_and_failed_preview(self):
         data = {q: apple_results() for q in ["apple", "apple phone"]}
-        ws = SearchFix(data.__getitem__, watch=list(data))
+        ws = SearchFix.from_pretrained(data.__getitem__, watch=list(data))
         ws.prefer("apple", positive="b", negative="a")
         plan = ws.preview()
         data["apple"].pop()
@@ -251,7 +250,7 @@ class TestEvaluation:
         def get(q):
             return [dict(id=q + s, title=s) for s in ["pad", "mouse"]]
 
-        ws = SearchFix(get, watch=["new"])
+        ws = SearchFix.from_pretrained(get, watch=["new"])
         for i in range(5):
             ws.prefer(str(i), positive=f"{i}mouse", negative=f"{i}pad")
 
@@ -274,7 +273,7 @@ class TestEvaluation:
                 dict(id="y", title="blue mouse pro"),
             ],
         }
-        ws = SearchFix(data.__getitem__, watch=["blue mouse pro"])
+        ws = SearchFix.from_pretrained(data.__getitem__, watch=["blue mouse pro"])
         ws.prefer("blue mouse", positive="b", negative="a")
         plan = ws.preview(strategy="contrast")
         assert plan.rows[-1].decision == "apply"
@@ -284,7 +283,7 @@ class TestEvaluation:
 
     @pytest.mark.integration
     def test_nearest_budget(self):
-        app = SearchFix(
+        app = SearchFix.from_pretrained(
             lambda q: [dict(id="a", title="case"), dict(id="b", title="phone")]
         )
         for q in ("banana", "phone", "phone sale"):
@@ -310,7 +309,7 @@ def provider(q):
 
 
 def fit(reverse=False, **kw):
-    w = SearchFix(provider)
+    w = SearchFix.from_pretrained(provider)
     snap = w("phone 15")
     w.fix(snap, prefer=1 if reverse else 2, over=2 if reverse else 1)
     return w.compile(
@@ -336,7 +335,7 @@ class TestFeedback:
         np.testing.assert_allclose(rank_vote(bg, bg), -rank_vote(-bg, -bg))
 
     def test_neutral(self):
-        w = SearchFix(provider)
+        w = SearchFix.from_pretrained(provider)
         m = w.compile(policy="feedback", background=["bg1", "bg2"])
         assert m("phone 16").ids == m("phone 16").raw
         assert m.shortlist(["phone 16"], 1) == ()
@@ -347,7 +346,7 @@ class TestFeedback:
 
     @pytest.mark.parametrize("policy", ["feedback", "percentile"])
     def test_roundtrip(self, policy, tmp_path):
-        w = SearchFix(provider)
+        w = SearchFix.from_pretrained(provider)
         w.fix(w("phone 15"), prefer=2, over=1)
         m = w.compile(policy=policy, score="score", background=["bg1", "bg2"])
         path = tmp_path / "model.json"
@@ -369,7 +368,7 @@ class TestFeedback:
 
 
 def compile_model(fn):
-    ws = SearchFix(retrieve)
+    ws = SearchFix.from_pretrained(retrieve)
     ws.fix(ws("phone 15"), prefer=2, over=1)
     return ws.compile(
         policy="reason", reasoner=fn, score="score", background=["bg1", "bg2"]
@@ -420,7 +419,7 @@ class TestExtraction:
 
 
 def build(**options):
-    w = SearchFix(region_results)
+    w = SearchFix.from_pretrained(region_results)
     w.fix("pixel 8", prefer="phone", over="case")
     return w, w.compile(score="score", minimum=0.55, **options)
 

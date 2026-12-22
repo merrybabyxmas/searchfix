@@ -160,7 +160,7 @@ def test_studio_browser(page, tmp_path, width):
     from searchfix.studio.server import server
 
     path = tmp_path / "rules.json"
-    app = SearchFix(retrieve, watch=SHOP_WATCH)
+    app = SearchFix.from_pretrained(retrieve, watch=SHOP_WATCH)
     with running(server(app, path)) as url:
         page.set_viewport_size({"width": width, "height": 850})
         page.goto(url)
@@ -214,7 +214,7 @@ def test_studio_browser(page, tmp_path, width):
 def test_position_moves():
     from searchfix.fix.rules import StaleResult
 
-    app = SearchFix(lambda q: list("abcdef"))
+    app = SearchFix.from_pretrained(lambda q: list("abcdef"))
     target = list("abcdef")
     previous = app("test")
     for src, dst in [(1, 6), (4, 2), (2, 5), (5, 2), (1, 3), (3, 1), (6, 1)]:
@@ -233,7 +233,7 @@ def test_editable_catalog(page, tmp_path, width):
     from searchfix.studio.server import Catalog, server
 
     path = tmp_path / "desk.json"
-    app = SearchFix(Catalog(load_products()), watch=SHOP_WATCH)
+    app = SearchFix.from_pretrained(Catalog(load_products()), watch=SHOP_WATCH)
     with running(server(app, path)) as url:
         page.goto(url)
         page.wait_for_selector("#hits .row")
@@ -275,7 +275,7 @@ def test_store_review(page, width, tmp_path):
 
     catalog = Catalog(Catalog.sample())
     assert len(catalog.documents) == 5000
-    app = SearchFix(catalog, watch=SHOP_WATCH)
+    app = SearchFix.from_pretrained(catalog, watch=SHOP_WATCH)
     with running(server(app, tmp_path / "store.json")) as url:
         page.goto(url)
 
@@ -343,7 +343,7 @@ def test_model_switch_and_preview(page, width, tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
     catalog = Catalog(load_products())
-    base = SearchFix(catalog, watch=SHOP_WATCH)
+    base = SearchFix.from_pretrained(catalog, watch=SHOP_WATCH)
     saved = models.local("bm25", catalog.documents, {})
     before = saved(SHOP_QUERY)
     saved.move(before, rank=2, to=1)
@@ -403,7 +403,7 @@ def test_model_switch_and_preview(page, width, tmp_path, monkeypatch):
 def test_import_templates(page, width, tmp_path):
     from searchfix.studio.server import Catalog, server
 
-    app = SearchFix(Catalog(load_products()))
+    app = SearchFix.from_pretrained(Catalog(load_products()))
     with running(server(app, tmp_path / "x.json")) as url:
         page.goto(url)
         page.click("#add")
@@ -450,7 +450,7 @@ def test_review_metrics_and_logs():
     from searchfix.studio.server import Catalog
 
     c = Catalog(load_products())
-    a = SearchFix(c)
+    a = SearchFix.from_pretrained(c)
     log = "query,product_id,rank,clicked,purchased\n"
     with pytest.raises(ValueError, match="row 2"):
         import_log(log + "q,bad,0,0,0", c.documents)
@@ -487,7 +487,7 @@ def test_export_verifies_ids_and_preserves_versions(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
     c = Catalog(load_products())
-    app = SearchFix(c)
+    app = SearchFix.from_pretrained(c)
     app.move(app(SHOP_QUERY), rank=2, to=1)
     worker = LiveImpact(None)
     try:
@@ -518,7 +518,7 @@ def test_studio_log_and_release(page, width, tmp_path, monkeypatch):
     from searchfix.studio.server import Catalog, server
 
     monkeypatch.chdir(tmp_path)
-    app = SearchFix(Catalog(load_products()), watch=SHOP_WATCH)
+    app = SearchFix.from_pretrained(Catalog(load_products()), watch=SHOP_WATCH)
     with running(server(app, path=tmp_path / "desk.json")) as url:
         page.goto(url)
         page.click("#logs")
@@ -577,7 +577,7 @@ def test_studio_transfer_roundtrip(tmp_path):
     ).save_pretrained(source)
     docs = load_products()
     cat = RankedCatalog(local("bm25", docs, {})._fetch, docs, Catalog(docs))
-    app = SearchFix(cat)
+    app = SearchFix.from_pretrained(cat)
     worker = LiveImpact(PairEncoder(source, local_files_only=True))
     try:
         for n, q in enumerate(("red", "blue", "sale", "phone", "case"), 1):

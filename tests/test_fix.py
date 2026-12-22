@@ -72,7 +72,7 @@ class TestPairEditor:
 @pytest.fixture
 def engine():
     db = {"phone": ["case", "film", "phone", "charger"], "other": ["a", "b"]}
-    return db, SearchFix(db.__getitem__)
+    return db, SearchFix.from_pretrained(db.__getitem__)
 
 
 class TestWorkspace:
@@ -138,7 +138,7 @@ class TestWorkspace:
         with pytest.raises(KeyError):
             s.fix("phone", prefer="absent", over="case")
         with pytest.raises(StaleResult):
-            SearchFix(db.get).fix(r, prefer=3, over=1)
+            SearchFix.from_pretrained(db.get).fix(r, prefer=3, over=1)
 
     def test_audit(self, engine):
         db, s = engine
@@ -168,7 +168,7 @@ class TestWorkspace:
         assert s.test().ok and not s.rules[0].enabled
 
     def test_escaped(self, tmp_path):
-        s = SearchFix(
+        s = SearchFix.from_pretrained(
             lambda q: [dict(id="a", title="<script>"), dict(id="b", title="&")]
         )
         d = s.fix("<img>", prefer="b", over="a")
@@ -178,7 +178,9 @@ class TestWorkspace:
         assert "<script>" not in s("<img>")._repr_html_()
 
     def test_diagnosis(self):
-        s = SearchFix(lambda q: ["1", "2"], stages={"dense": lambda q: [3, 2, 1]})
+        s = SearchFix.from_pretrained(
+            lambda q: ["1", "2"], stages={"dense": lambda q: [3, 2, 1]}
+        )
         assert s.diagnose("q", 3)["reason"] == "missing_from_candidates"
         s.fix("q", prefer="2", over="1")
         assert s.diagnose("q", 2)["ranks"] == dict(dense=2, retrieved=2, edited=1)
@@ -197,15 +199,17 @@ class TestWorkspace:
                 assert arrange(result, rules) == result
 
     def test_custom(self):
-        s = SearchFix(lambda q: [{"sku": 2}, {"sku": 1}], key="sku")
+        s = SearchFix.from_pretrained(lambda q: [{"sku": 2}, {"sku": 1}], key="sku")
         s.fix("q", prefer="1", over="2")
         assert s("q")[0]["sku"] == 1
-        assert SearchFix(lambda q: Batch.arrays([], []))("q").ids == ()
+        assert SearchFix.from_pretrained(lambda q: Batch.arrays([], []))("q").ids == ()
         with pytest.raises(ValueError):
-            SearchFix(lambda q: ["x", "x"])("q")
+            SearchFix.from_pretrained(lambda q: ["x", "x"])("q")
 
     def test_stage_drop(self):
-        s = SearchFix(lambda q: ["x", "y"], stages={"first": lambda q: ["y", "x"]})
+        s = SearchFix.from_pretrained(
+            lambda q: ["x", "y"], stages={"first": lambda q: ["y", "x"]}
+        )
         report = s.diagnose("books", "y")
         assert report["reason"] == "rank_drop" and report["drops"][0]["drop"] == 1
 
@@ -234,7 +238,7 @@ class TestStorage:
         from searchfix.fix import history
 
         path = tmp_path / "rules.json"
-        editor = SearchFix(retrieve)
+        editor = SearchFix.from_pretrained(retrieve)
         editor.save(path)
         original = path.read_bytes()
         editor.prefer("pixel 8", positive="device", negative="case")

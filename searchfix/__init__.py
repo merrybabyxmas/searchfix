@@ -1,4 +1,4 @@
-"""Reversible search corrections. Start with SearchFix(retrieve)."""
+"""Reversible search corrections. Start with SearchFix.from_pretrained(retrieve)."""
 
 from importlib import import_module
 

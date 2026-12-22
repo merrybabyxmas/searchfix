@@ -32,7 +32,9 @@ def _input(ws, q, semantic, score):
     ids, rows = ws._source(q)
     titles = tuple(ws._labels(rows).values())
     if any(not t.strip() for t in titles):
-        raise ValueError("Provide product titles with SearchFix(fn, title=...)")
+        raise ValueError(
+            "Provide product titles with SearchFix.from_pretrained(fn, title=...)"
+        )
     scores = None if score is None else score(q, list(rows.values()))
     batch = Batch.arrays(ids, scores)
     if np.any(np.diff(batch.scores) > 0):

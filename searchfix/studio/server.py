@@ -125,7 +125,7 @@ class Catalog:
             path,
             dict(
                 format="searchfix-1",
-                history=[asdict(r) for r in reversed(app.log())],
+                history=[asdict(r) for r in reversed(app.history())],
                 draft=[asdict(r) for r in app.rules],
                 catalog=self.documents,
                 watch=app.watch,
@@ -306,7 +306,7 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                     else:
                         Path(path).parent.mkdir(parents=True, exist_ok=True)
                         app.save(path)
-                elif app.rules or app.log():
+                elif app.rules or app.history():
                     raise ValueError(
                         "Save the workspace to a path before switching models."
                     )
@@ -331,7 +331,7 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 catalog.replace(rows)
             elif action == "add" and isinstance(catalog, Catalog):
                 replace = data.get("replace") is True
-                if replace and (app.rules or app.log()):
+                if replace and (app.rules or app.history()):
                     raise ValueError(
                         "Start a fresh workspace to replace a catalog that has edit history."
                     )
@@ -439,7 +439,7 @@ def server(app, path=None, *, pair_encoder=None, models=None):
             save=path is not None,
             editable=isinstance(catalog, Catalog),
             engines=selector.choices() if selector else None,
-            history=[r.message for r in app.log()[:5]],
+            history=[r.message for r in app.history()[:5]],
             hits=hits,
             review=[
                 dict(

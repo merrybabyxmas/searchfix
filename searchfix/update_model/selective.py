@@ -206,6 +206,17 @@ def learn(provider, rules, encoder, mode):
 
 
 def rank(provider, query, scores):
+    from searchfix.fix.rules import arrange
+
+    rows = _rank(provider, query, scores)
+    policies = [r for r in getattr(provider, "policies", ()) if r.query == query]
+    if not policies:
+        return rows
+    by_id = {str(d["id"]): d for d in rows}
+    return [by_id[i] for i in arrange(tuple(by_id), policies)]
+
+
+def _rank(provider, query, scores):
     state = provider.transfer
     learned = isinstance(state, Selective)
     source = state.offsets.get(transfer.fingerprint(query)) if learned else None

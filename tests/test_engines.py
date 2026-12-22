@@ -91,7 +91,9 @@ def assert_factory(s):
 def test_bm25_factory():
     from rank_bm25 import BM25Okapi
 
-    assert_factory(SearchFix.from_bm25(BM25Okapi([[d["title"]] for d in DOCS]), DOCS))
+    assert_factory(
+        SearchFix.from_pretrained(BM25Okapi([[d["title"]] for d in DOCS]), DOCS)
+    )
 
 
 @pytest.mark.parametrize("metric", ["IndexFlatL2", "IndexFlatIP"])
@@ -101,7 +103,7 @@ def test_faiss_factory(metric):
 
     index = getattr(faiss, metric)(2)
     index.add(V)
-    assert_factory(SearchFix.from_faiss(index, DOCS, encode))
+    assert_factory(SearchFix.from_pretrained(index, DOCS, encoder=encode))
 
 
 @pytest.fixture(scope="module")
@@ -127,7 +129,7 @@ def qdrant():
 
 @pytest.mark.integration
 def test_qdrant_factory(qdrant):
-    assert_factory(SearchFix.from_qdrant(qdrant, "demo", encode))
+    assert_factory(SearchFix.from_pretrained(qdrant, encoder=encode, collection="demo"))
 
 
 @pytest.mark.integration
@@ -136,7 +138,7 @@ def test_langchain_factory():
     from langchain_core.runnables import RunnableLambda
 
     assert_factory(
-        SearchFix.from_langchain(
+        SearchFix.from_pretrained(
             RunnableLambda(
                 lambda q: [Document(id=d["id"], page_content=d["title"]) for d in DOCS]
             )
@@ -154,7 +156,7 @@ def test_elastic_contract():
                 }
             }
 
-    assert_factory(SearchFix.from_elasticsearch(Client(), "test"))
+    assert_factory(SearchFix.from_pretrained(Client(), index="test"))
 
 
 def lifecycle(provider, tmp_path, **kwargs):
@@ -163,7 +165,7 @@ def lifecycle(provider, tmp_path, **kwargs):
         raw = provider("case")
         batch = adapter(raw) if callable(adapter) else adapt(adapter, raw)
         assert_editable(batch)
-    app = SearchFix(provider, **kwargs)
+    app = SearchFix.from_pretrained(provider, **kwargs)
     initial = app("pixel phone")
     assert len(initial) >= 3
     move = app.fix(initial, prefer=3, over=1)
@@ -338,7 +340,7 @@ assert model("iphone 11 pro max unlocked").ids[0] == sys.argv[2]
 
         docs = ["red red", "blue", "gold", "green"]
         base = BM25Okapi([t.split() for t in docs], k1=1.1, b=0.3)
-        s = SearchFix.from_bm25(base, docs, depth=2)
+        s = SearchFix.from_pretrained(base, docs, depth=2)
         for query in ("red red", "green", "unseen", "red blue"):
             q = query.split()
             np.testing.assert_allclose(
@@ -347,11 +349,11 @@ assert model("iphone 11 pro max unlocked").ids[0] == sys.argv[2]
         s.prefer("red", positive=1, negative=0)
         updated = s.update_model()
         assert updated.index.get_scores(["red"]).argmax() == 1
-        top = SearchFix.from_bm25(updated.index, docs, depth=1)
+        top = SearchFix.from_pretrained(updated.index, docs, depth=1)
         top.save_pretrained(tmp_path)
         assert SearchFix.from_pretrained(tmp_path)("red").ids == ("1",)
         with pytest.raises(ValueError, match="tokenize"):
-            SearchFix.from_bm25(
+            SearchFix.from_pretrained(
                 base, docs, tokenize=lambda q: q.split()
             ).save_pretrained(tmp_path)
 
@@ -360,7 +362,9 @@ assert model("iphone 11 pro max unlocked").ids[0] == sys.argv[2]
 
         from searchfix import Conflict
 
-        search = SearchFix.from_bm25(BM25Okapi([["a"], ["b"], ["c"]]), ["a", "b", "c"])
+        search = SearchFix.from_pretrained(
+            BM25Okapi([["a"], ["b"], ["c"]]), ["a", "b", "c"]
+        )
         search.prefer("a b", positive=0, negative=1)
         search.prefer("b a", positive=1, negative=0)
         with pytest.raises(Conflict):
@@ -373,7 +377,7 @@ assert model("iphone 11 pro max unlocked").ids[0] == sys.argv[2]
             f"phone item{i}" for i in range(5)
         ]
         docs.extend(["other"] * 12)
-        s = SearchFix.from_bm25(BM25Okapi([t.split() for t in docs]), docs)
+        s = SearchFix.from_pretrained(BM25Okapi([t.split() for t in docs]), docs)
         for i in range(4):
             s.prefer(f"item{i}", positive=i, negative=i + 5)
         model = s.update_model(generalize=True)
@@ -386,7 +390,7 @@ assert model("iphone 11 pro max unlocked").ids[0] == sys.argv[2]
 
         from rank_bm25 import BM25Okapi
 
-        s = SearchFix.from_bm25(BM25Okapi([["red"], ["blue"]]), ["red", "blue"])
+        s = SearchFix.from_pretrained(BM25Okapi([["red"], ["blue"]]), ["red", "blue"])
         s.save_pretrained(tmp_path)
         path = tmp_path / "bm25.json"
         data = json.loads(path.read_text())
@@ -445,21 +449,23 @@ def test_portable_model(kind, tmp_path):
     enc = TfidfVectorizer().fit(titles)
     matrix = enc.transform(titles).toarray().astype("float32")
     if kind == "dense":
-        editor = SearchFix.from_dense(enc, DOCS)
+        editor = SearchFix.from_pretrained(enc, DOCS)
     elif kind == "two_tower":
-        editor = SearchFix.from_two_tower(
-            enc, lambda texts: enc.transform(texts) * 2, DOCS, metric="dot"
+        editor = SearchFix.from_pretrained(
+            (enc, lambda texts: enc.transform(texts) * 2), DOCS, metric="dot"
         )
     elif kind == "hybrid":
         from rank_bm25 import BM25Okapi
 
-        editor = SearchFix.from_hybrid(BM25Okapi([[t] for t in titles]), DOCS, enc)
+        editor = SearchFix.from_pretrained(
+            [BM25Okapi([[t] for t in titles]), enc], DOCS
+        )
     elif kind.startswith("faiss"):
         import faiss
 
         index = (faiss.IndexFlatIP if kind == "faiss_ip" else faiss.IndexFlatL2)(4)
         index.add(matrix)
-        editor = SearchFix.from_faiss(index, DOCS, enc)
+        editor = SearchFix.from_pretrained(index, DOCS, encoder=enc)
     elif kind.startswith("qdrant_"):
         from qdrant_client import QdrantClient, models
 
@@ -477,14 +483,14 @@ def test_portable_model(kind, tmp_path):
                 for i, v in enumerate(matrix)
             ],
         )
-        editor = SearchFix.from_qdrant(client, "colors", enc)
+        editor = SearchFix.from_pretrained(client, encoder=enc, collection="colors")
     elif kind == "langchain":
         from langchain_core.documents import Document
         from langchain_core.runnables import RunnableLambda
 
         documents = [Document(id=str(i), page_content=t) for i, t in enumerate(titles)]
-        editor = SearchFix.from_langchain(
-            RunnableLambda(lambda q: documents[:2]), documents=documents
+        editor = SearchFix.from_pretrained(
+            RunnableLambda(lambda q: documents[:2]), documents
         )
     elif kind == "llamaindex":
         from llama_index.core import VectorStoreIndex
@@ -496,11 +502,11 @@ def test_portable_model(kind, tmp_path):
             for i, (t, v) in enumerate(zip(titles, matrix))
         ]
         index = VectorStoreIndex(nodes, embed_model=MockEmbedding(embed_dim=4))
-        editor = SearchFix.from_llamaindex(
-            index.as_retriever(similarity_top_k=4), documents=nodes, encoder=enc
+        editor = SearchFix.from_pretrained(
+            index.as_retriever(similarity_top_k=4), nodes, encoder=enc
         )
     else:
-        editor = SearchFix.from_provider(lambda q: DOCS, documents=DOCS)
+        editor = SearchFix.from_pretrained(lambda q: DOCS, DOCS)
     model = roundtrip(editor, tmp_path)
     if kind.startswith("qdrant_"):
         client.close()
@@ -515,17 +521,19 @@ def test_portable_model(kind, tmp_path):
 def test_export_guards(tmp_path):
     from sklearn.feature_extraction.text import TfidfVectorizer
 
-    with pytest.raises(ValueError, match="complete"):
-        SearchFix.from_provider(lambda q: DOCS).save_pretrained(tmp_path)
+    with pytest.raises(TypeError, match="complete"):
+        SearchFix.from_pretrained(lambda q: DOCS).save_pretrained(tmp_path)
     with pytest.raises(TypeError, match="callbacks"):
-        SearchFix.from_dense(lambda texts: V, DOCS).save_pretrained(tmp_path)
-    partial = SearchFix.from_provider(lambda q: DOCS, documents=DOCS[:1])
+        SearchFix.from_pretrained(
+            lambda texts: V, DOCS, backend="dense"
+        ).save_pretrained(tmp_path)
+    partial = SearchFix.from_pretrained(lambda q: DOCS, DOCS[:1])
     partial.prefer("red", positive="1", negative="0")
     with pytest.raises(ValueError, match="missing"):
         partial.save_pretrained(tmp_path)
     assert not list(tmp_path.iterdir())
     enc = TfidfVectorizer().fit([d["title"] for d in DOCS])
-    app = SearchFix.from_dense(enc, DOCS)
+    app = SearchFix.from_pretrained(enc, DOCS)
     app.prefer("red", positive="1", negative="0")
     app.save_pretrained(tmp_path)
     with pytest.raises(FileExistsError):
@@ -558,7 +566,7 @@ def test_elasticsearch_server(tmp_path):
             for row in docs:
                 client.index(index=name, id=row["id"], document=row)
             client.indices.refresh(index=name)
-            editor = SearchFix.from_elasticsearch(client, name, documents=docs)
+            editor = SearchFix.from_pretrained(client, docs, index=name)
             model = roundtrip(editor, tmp_path)
         finally:
             client.indices.delete(index=name)
@@ -592,9 +600,9 @@ def test_transformer_bundle(kind, tmp_path):
     )
     base.save_pretrained(source)
     if kind == "bert":
-        editor = SearchFix.from_bert(base, DOCS, tokenizer=tokenizer)
+        editor = SearchFix.from_pretrained(base, DOCS, tokenizer=tokenizer)
     else:
-        editor = SearchFix.from_sentence_transformer(
+        editor = SearchFix.from_pretrained(
             SentenceTransformer(str(source), local_files_only=True), DOCS
         )
     roundtrip(editor, tmp_path / "saved")
@@ -626,11 +634,11 @@ def test_shared_title_ranking(tmp_path, kind):
     idx = BM25Okapi([t.split() for t in docs])
     enc = TfidfVectorizer().fit(docs)
     if kind == "bm25":
-        editor = SearchFix.from_bm25(idx, docs)
+        editor = SearchFix.from_pretrained(idx, docs)
     elif kind == "dense":
-        editor = SearchFix.from_dense(enc, docs)
+        editor = SearchFix.from_pretrained(enc, docs)
     else:
-        editor = SearchFix.from_hybrid(idx, docs, enc)
+        editor = SearchFix.from_pretrained([idx, enc], docs)
     for i, q in enumerate(queries[:-1]):
         editor.prefer(q, positive=2 * i + 1, negative=2 * i)
     with pytest.raises(ValueError, match="generalize"):
@@ -706,7 +714,7 @@ def test_selective_bundle(tmp_path):
     from sentence_transformers import SentenceTransformer
 
     tower = SentenceTransformer(str(source), local_files_only=True)
-    editor = SearchFix.from_dense(tower, ["red", "blue", "green", "gold"])
+    editor = SearchFix.from_pretrained(tower, ["red", "blue", "green", "gold"])
     pe = PairEncoder(source, local_files_only=True, context_encoder=tower)
     with pytest.raises(ValueError, match="five"):
         editor.update_model(generalize=True, pair_encoder=pe)

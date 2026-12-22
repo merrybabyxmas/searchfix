@@ -113,7 +113,7 @@ def editor(case, products):
     from rank_bm25 import BM25Okapi
 
     if case == "shop":
-        return SearchFix(_shop_provider(products), watch=SHOP_WATCH), (
+        return SearchFix.from_pretrained(_shop_provider(products), watch=SHOP_WATCH), (
             PHONE_ID,
             CASE_ID,
         )
@@ -123,7 +123,7 @@ def editor(case, products):
     # Model an index with no year metadata. Equal matches keep source order.
     index = BM25Okapi([tokens(d["name"]) for d in docs])
     pair = tuple(d["id"] for d in reversed(docs) if d["name"] == "Thanksgiving Day")
-    return SearchFix.from_bm25(
+    return SearchFix.from_pretrained(
         index, docs, tokenize=tokens, depth=4, watch=QUERIES[case][1:]
     ), pair
 
@@ -184,7 +184,7 @@ def personal_search(products):
         version="esci-demo-1",
     )
     index = BM25Okapi([tokens(d["title"]) for d in products])
-    return SearchFix.from_bm25(
+    return SearchFix.from_pretrained(
         index, products, tokenize=tokens, catalog=catalog, depth=4
     )
 

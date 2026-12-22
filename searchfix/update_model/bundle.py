@@ -2,13 +2,14 @@
 
 import json
 from copy import deepcopy
+from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 
 from searchfix.fix.engines import BM25Provider, Connected
-from searchfix.fix.history import write_json
+from searchfix.fix.history import restore, write_json
 from searchfix.update_model import bm25, selective, towers, transfer
 from searchfix.update_model.vector import VectorIndex
 
@@ -52,7 +53,7 @@ def update(provider, rules, generalize, *, pair_encoder=None):
         )
     else:
         raise TypeError(
-            "Use a SearchFix.from_* factory with a complete catalog to update a model"
+            "Use SearchFix.from_pretrained() with a complete catalog to update a model"
         )
     state = transfer.learn(provider, rules, generalize) if generalize else None
     out.transfer = state or provider.transfer
@@ -102,6 +103,7 @@ def save(provider, directory):
                 shifts=provider.shifts,
                 powers=provider.powers,
             )
+        data["policies"] = [asdict(r) for r in getattr(provider, "policies", ())]
         state = provider.transfer
         if isinstance(state, selective.Selective):
             state = state.save(root)
@@ -126,6 +128,9 @@ def load(directory, *, allow_studio=True):
         return load_studio(root, data)
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise ValueError("Unknown search model format")
+    policies = restore(data.get("policies", []))
+    if any(not r.action for r in policies):
+        raise ValueError("Invalid display policy")
     kind = data["kind"]
     state = data.get("transfer")
     is_selective = isinstance(state, dict) and state.get("kind") == "selective"
@@ -136,6 +141,7 @@ def load(directory, *, allow_studio=True):
         model.transfer = (
             selective.load(root, state, len(model.documents)) if is_selective else state
         )
+        model.policies = policies
         return model
     if kind not in ("dense", "bert", "two_tower", "hybrid", "faiss", "qdrant"):
         raise ValueError("Unknown search model kind")
@@ -166,4 +172,5 @@ def load(directory, *, allow_studio=True):
         model.transfer = (
             selective.load(root, state, len(model.documents)) if is_selective else state
         )
+    model.policies = policies
     return model

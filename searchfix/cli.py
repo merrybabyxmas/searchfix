@@ -39,7 +39,7 @@ def main(argv=None):
         elif args.command == "log":
             rows = [
                 dict(id=r.id, message=r.message, parent=r.parent, timestamp=r.timestamp)
-                for r in app.log()
+                for r in app.history()
             ]
         else:
             rows = [dict(query=d.query, moves=d.moves) for d in app.diff()]
