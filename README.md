@@ -3,11 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/story/en/02.md"><img src="docs/story/en/01.png" width="720" alt="Why I built SearchFix"></a>
-</p>
-
-<p align="center">
-  1 / 8 &emsp; <a href="docs/story/en/02.md">Next →</a>
+  <img src="docs/story/en/SearchFix_Story_EN.gif" width="720" alt="Why I built SearchFix">
 </p>
 
 <p align="center">
@@ -18,8 +14,7 @@
 </p>
 
 <p align="center">
-  <strong>Fix search rankings without retraining your model.</strong><br>
-  Drag a result into place. Check what changes for similar searches.
+  <strong>Fix search rankings without retraining your model.</strong>
 </p>
 
 <p align="center">
@@ -31,10 +26,6 @@
 <p align="center">
   <a href="docs/assets/sneakers.gif"><img src="docs/assets/sneakers.gif" width="49%" alt="Men's blue trainers — move the men's sneakers from second to first, above the women's high tops."></a>
   <a href="docs/assets/screen-protector.gif"><img src="docs/assets/screen-protector.gif" width="49%" alt="iPhone 11 Pro Max 화면 보호필름 — move the screen protector from third to first, above the phone and case."></a>
-</p>
-
-<p align="center">
-  <sub>Both demos show how a single edit changes MiniLM weights and search scores.</sub>
 </p>
 
 ## Quickstart
