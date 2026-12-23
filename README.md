@@ -1,14 +1,38 @@
-<p align="center">
-  <strong>English</strong> · <a href="docs/story/ko/01.md">한국어</a>
-</p>
+<details open>
+<summary><strong>Why I built SearchFix</strong> · English · Scroll sideways →</summary>
 
-<p align="center">
-  <a href="docs/story/en/02.md"><img src="docs/story/en/01.png" width="720" alt="Why I built SearchFix"></a>
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/story/en/01.png" width="304" alt="Why I built SearchFix"><br><sub>                                1 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/en/02.png" width="304" alt="The model usually gets the ranking right. Say, 99% of the time."><br><sub>                                2 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/en/03.png" width="304" alt="Sometimes I’d rank things differently. That’s the other 1%."><br><sub>                                3 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/en/04.png" width="304" alt="Retraining for that 1% takes more code, data and compute."><br><sub>                                4 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/en/05.png" width="304" alt="Could I just fix the ranking myself?"><br><sub>                                5 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/en/06.png" width="304" alt="Move C above B, changing A B C to A C B."><br><sub>                                6 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/en/07.png" width="304" alt="Use SearchFix with LangChain, Sentence Transformers, BERT, FAISS or BM25."><br><sub>                                7 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/en/08.png" width="304" alt="So I built SearchFix. Thanks for reading!"><br><sub>                                8 / 8                                </sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  1 / 8 &emsp; <a href="docs/story/en/02.md">Next →</a>
-</p>
+</details>
+
+<details>
+<summary><strong>SearchFix를 개발한 이유</strong> · 한국어 · 옆으로 밀어 보기 →</summary>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/story/ko/01.png" width="304" alt="SearchFix를 개발한 이유"><br><sub>                                1 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/ko/02.png" width="304" alt="지금 모델들은 이미 추천을 잘 해준다. 99% 정도는."><br><sub>                                2 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/ko/03.png" width="304" alt="하지만 아주 약간은 내 생각과 다르기도 하다. 1% 정도."><br><sub>                                3 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/ko/04.png" width="304" alt="그 1%를 위해 코드 작성과 데이터셋 구축, 학습을 반복하는 건 비효율적이다."><br><sub>                                4 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/ko/05.png" width="304" alt="모델을 간편하게 수정할 수 없을까?"><br><sub>                                5 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/ko/06.png" width="304" alt="C를 B 위로 직접 옮겨 A B C 순위를 A C B로 바꾼다."><br><sub>                                6 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/ko/07.png" width="304" alt="LangChain, Sentence Transformers, BERT, FAISS, BM25 등과 호환되도록 했다."><br><sub>                                7 / 8                                </sub></td>
+    <td align="center"><img src="docs/story/ko/08.png" width="304" alt="그래서 SearchFix를 만들었습니다. 감사합니다!"><br><sub>                                8 / 8                                </sub></td>
+  </tr>
+</table>
+
+</details>
 
 <p align="center">
   <picture>
