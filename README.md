@@ -3,10 +3,6 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="docs/story/ko/01.md">한국어</a>
-</p>
-
-<p align="center">
   <img src="docs/story/en/SearchFix_Story_EN.gif" width="720" alt="Why I built SearchFix">
 </p>
 
