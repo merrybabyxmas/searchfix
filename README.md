@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://huggingface.co/spaces/merrybabyxmas/SearchFix-Studio"><img src="https://img.shields.io/badge/Live_Demo-215BCC?style=for-the-badge&amp;logo=huggingface&amp;logoColor=FFD21E" alt="Live Demo" height="36"></a>
+</p>
+
+<p align="center">
   <strong>English</strong> · <a href="docs/story/ko/01.md">한국어</a>
 </p>
 
