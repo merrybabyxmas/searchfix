@@ -53,11 +53,13 @@ For neural encoders and Cross-Encoder previews, run `python -m pip install "sear
 
 The sample contains 5,000 titles from [Amazon ESCI via Metarank](https://huggingface.co/datasets/metarank/esci). **Needs review** uses sample judgments. Choose a query or search **iphone 11 pro max**. Drag the phone above the case or use the arrow keys. Click **Products** to return to the full catalog. Dragging items there changes only the catalog order.
 
-Enter `iphone 11 pro max unlocked renewed` and click **Check**. Studio previews the top 10 results for up to five unedited searches.
+With a Cross-Encoder, **Search impact** previews up to five searches. Type another query and click **Check**. After swapping the first two results for `coat`, try `wool coat` and `milk`. **Outside scope** means the original order stays in place. **Based on** names the searches behind a proposed move.
 
-**Accept order** adds the proposed ranking to your draft. **Reject change** keeps the original order and records your preference for the original item at the first changed rank. The next preview counts one vote per query from your decisions and manual moves. Rule suggestions you add with **Apply** don’t count as votes.
+Use **Generalization** to switch between **Safe** (default) and **Adaptive**. Safe checks each edit separately. Adaptive transfers the shared preference across queries, including searches with no common terms. Switching recomputes predictions, preserves edits and invalidates the previous evaluation. Evaluate again before export. A new session starts in Safe. Exported rankings keep their selected policy.
 
-The example uses English MiniLM. Set `SEARCHFIX_PAIR_ENCODER` to a trusted local model or use `--exact` to skip transfer in the initial catalog. One to four edited queries give exploratory predictions that can harm quality. Starting at five, promotions require agreement across three leave-group-out estimates.
+**Accept order** adds the displayed order to your draft. **Reject change** keeps the original order and records your preference at the first changed rank. Only manual decisions inform future previews. **Apply** adds rules without teaching the Cross-Encoder.
+
+Studio uses English MiniLM by default. Set `SEARCHFIX_PAIR_ENCODER` to a trusted local model or start with `--exact` to skip the preview in the initial catalog. Check the evaluation before exporting. A proposal can still hurt relevance.
 
 ### Prioritize feedback
 
@@ -201,30 +203,31 @@ Export requires `rank_bm25.BM25Okapi`, JSON-compatible documents in index order 
 
 `update_model(generalize=True)` keeps vector shifts local to very similar queries. With at least five distinct queries and usable titles, it also fits a shared ranking signal from title matches after accounting for the original score gaps. The model applies it only to new queries within the retrieved `depth`. Read the final order from `model(query)`. The low-level index returns first-stage scores.
 
-Use `generalize="conservative"` to cap the shared adjustment at 0.3 standard deviations of the candidate scores. This reduces movement but cannot guarantee improvements. Evaluate unrelated queries separately. Retrain from the complete workspace when adding feedback. The model directory contains hashes of edited queries and should be kept private.
+Use `generalize="conservative"` to cap the shared adjustment at 0.3 standard deviations of the candidate scores. This reduces movement but cannot guarantee improvements. Evaluate unrelated queries separately. Retrain from the complete workspace when adding feedback. The default vector model directory contains hashes of edited queries and should be kept private.
 
-### Learn a direction from preferences
+### Limit each edit to related searches
 
-Install `searchfix[encoder]` and record preferences for at least five distinct queries on the original editor. Every document needs a title.
+Install `searchfix[encoder]` and move a result in the original editor. Every document needs a title.
 
 ```python
-def build_selective_model(editor):
-    from searchfix import PairEncoder, SearchFix
-    from sentence_transformers import SentenceTransformer
+def build_selective_model(editor, mode="safe"):
+    from searchfix import SearchFix
 
-    context = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    context.max_seq_length = 48
-    model = editor.update_model(
-        generalize="conservative",
-        pair_encoder=PairEncoder(context_encoder=context),
-    )
-    model.save_pretrained("selective_model")
-    return SearchFix.from_pretrained("selective_model")
+    model = editor.update_model(mode=mode)
+    path = f"selective_{mode}"
+    model.save_pretrained(path)
+    return SearchFix.from_pretrained(path)
 ```
 
-This path skips hand-coded title features and global BM25 adjustments. Edited queries use stored score offsets. For a new query, SearchFix encodes each query and title together. It compares the hidden representations of preferred and rejected items. Three estimates, each omitting a different third of the feedback, must agree on a swap. Inconsistent preferences can disable transfer. If fewer than 5% of preferred items already score higher, SearchFix treats the sample as mostly mistakes. It removes the component explained by the original score gap and adds a comparison with another query’s preferred title.
+Pass `mode="adaptive"` for the v0.3.1 shared direction. With fewer than five distinct queries it uses the old Studio preview estimator. Check small samples carefully. Use `editor.save_pretrained(path, mode="safe")` for direct export. The equivalent full call is `editor.update_model(generalize=True, pair_encoder=PairEncoder())`. Without a mode or pair encoder, existing lightweight calls are unchanged. Rebuild each policy from the original editor. Adaptive scores up to the retrieval depth in Python. Studio uses the top ten in both modes.
 
-Here `conservative` requires a larger margin to move a result. Use `True` to allow more changes. The optional context encoder adds candidate similarity. Budget for additional inference on the first `depth` results of each new query. The default pair encoder targets English and ships inside the saved directory. Reloading requires the encoder dependencies. This path keeps backbone weights frozen and is incompatible with `update_weights=True`. Rebuild from the original editor with all feedback when adding edits.
+The default PairEncoder uses all-MiniLM-L6-v2 to match a search to individual edits. It fits a separate vector for each query and its preferred and rejected titles. Safe requires a shared query term, similar intent and matching products. Otherwise the order stays unchanged.
+
+Only matching edits contribute to the preference estimate. A drag across several rows counts as one source. Studio lists those searches under **Based on** or **Shared preference from** when the order changes. The MS MARCO Cross-Encoder scores relevance separately. SearchFix can promote candidates into the first three positions when the score gap is large enough. Explicit edits take priority.
+
+The export includes feedback queries, exclusions and product titles. Keep it private. Models exported before this change retain their old ranking policy. Export again from the editor to use scopes.
+
+Combining a mode with `generalize="conservative"` requires a larger margin to move a result. Use `True` to allow more changes. The first run downloads both English models. Each new search needs one query embedding. Only eligible searches run the Cross-Encoder on at most ten results in Safe. For custom checkpoints, pass `PairEncoder(path, context_encoder=encoder)` to enable semantic matching. Without that encoder, custom checkpoints use word overlap. The default pair encoder targets English and ships inside the saved directory. Reloading requires the encoder dependencies. This path keeps backbone weights frozen and is incompatible with `update_weights=True`. Rebuild from the original editor with all feedback when adding edits.
 
 ### What the directory contains
 

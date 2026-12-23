@@ -53,9 +53,13 @@ python -m searchfix.studio
 
 기본 상품은 [Amazon ESCI](https://huggingface.co/datasets/metarank/esci)에서 가져온 제목 5,000개입니다. **Needs review**는 샘플 정답을 이용합니다. **iphone 11 pro max**를 검색하고 휴대폰을 케이스 위로 드래그하거나 방향키를 누르세요. **Products**를 누르면 전체 목록으로 돌아갑니다. 여기서 바꾼 순서는 카탈로그에만 반영됩니다.
 
-**Check**에 `iphone 11 pro max unlocked renewed`를 입력하세요. 피드백이 없는 검색어를 최대 5개까지 골라 상위 10개 상품의 예상 순위를 표시합니다. 펼쳐서 **Accept order**를 누르면 전체 제안 순서를 초안에 반영합니다. **Reject change**를 누르면 기존 순위를 유지하고 처음 달라진 위치의 원래 상품을 선호한다고 기록합니다. 직접 옮기거나 제안을 승인하거나 거절하면 다음 예측에서 검색어당 한 표로 계산합니다. **Apply**로 추가한 규칙 제안은 학습에서 제외됩니다.
+Cross-Encoder를 연결하면 **Search impact**에서 검색어를 최대 5개까지 미리 봅니다. `coat`의 1위와 2위를 바꾼 뒤 `wool coat`와 `milk`를 각각 입력하고 **Check**를 누르세요. **Outside scope**는 원래 순위를 유지한다는 뜻입니다. 순위가 바뀌면 **Based on**에서 어떤 검색어의 피드백을 썼는지 확인하세요.
 
-기본 모델은 영어 MiniLM입니다. 로컬 경로는 `SEARCHFIX_PAIR_ENCODER`로 지정합니다. `--exact`를 사용하면 초기 카탈로그에서 일반화를 끕니다. 수정한 검색어 1~4개로 만든 잠정 예측은 품질이 하락할 수 있습니다. 5개부터는 피드백을 세 묶음으로 나누고 한 묶음씩 제외해 계산한 세 방향의 판단이 일치해야 순위를 올립니다.
+**Generalization**에서 기본값인 **Safe**와 **Adaptive**를 전환합니다. Safe는 각 피드백의 적용 범위를 확인하고 Adaptive는 공통 단어가 없는 검색어에도 선호를 전파할 수 있습니다. 전환하면 수정 내역은 유지되며 예측을 다시 계산하고 이전 평가를 초기화합니다. 내보내기 전에 다시 평가하세요. 새 세션은 Safe로 시작하고 내보낸 모델은 선택한 정책을 유지합니다.
+
+**Accept order**를 누르면 제안 순서를 초안에 반영합니다. **Reject change**를 누르면 기존 순위를 유지하고 처음 달라진 위치의 원래 상품을 선호한다고 기록합니다. **Apply**로 추가한 규칙은 다음 예측에 쓰지 않습니다.
+
+기본 모델은 영어 MiniLM입니다. 로컬 모델 경로는 `SEARCHFIX_PAIR_ENCODER`로 지정하세요. `--exact`로 시작하면 초기 카탈로그에서는 미리보기를 끕니다. 비슷한 검색어에서도 품질이 떨어질 수 있으니 내보내기 전에 평가 결과를 확인하세요.
 
 ### 피드백 우선순위
 
@@ -199,28 +203,29 @@ assert model("iphone 11 pro max case").ids[0] == CASE_ID
 
 `generalize="conservative"`는 추가 점수의 표준편차를 후보 점수 표준편차의 0.3배로 제한합니다. 순위 변동을 줄여도 개선이 보장되지는 않으므로 별도 검색어로 검증하세요. 피드백을 추가할 때는 전체 이력이 있는 편집기에서 다시 학습하세요. 저장 폴더에는 수정한 검색어의 해시도 포함되므로 비공개로 보관하세요.
 
-### 피드백에서 공통 방향 학습하기
+### 피드백마다 적용 범위 정하기
 
-제목 일치 특성을 직접 지정하지 않으려면 `searchfix[encoder]`를 설치하고 원본 편집기에 서로 다른 검색어 5개 이상의 선호를 등록하세요. 모든 상품에 제목이 필요합니다.
+`searchfix[encoder]`를 설치하고 원본 편집기에서 순위를 한 번 이상 바꾸세요. 모든 상품에 제목이 필요합니다.
 
 ```python
-def build_selective_model(editor):
-    from searchfix import PairEncoder, SearchFix
-    from sentence_transformers import SentenceTransformer
+def build_selective_model(editor, mode="safe"):
+    from searchfix import SearchFix
 
-    context = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    context.max_seq_length = 48
-    model = editor.update_model(
-        generalize="conservative",
-        pair_encoder=PairEncoder(context_encoder=context),
-    )
-    model.save_pretrained("selective_model")
-    return SearchFix.from_pretrained("selective_model")
+    model = editor.update_model(mode=mode)
+    path = f"selective_{mode}"
+    model.save_pretrained(path)
+    return SearchFix.from_pretrained(path)
 ```
 
-이 경로는 기존 제목 특성과 전역 BM25 조정을 건너뜁니다. 직접 수정한 검색어에는 점수 차이를 저장합니다. 새 검색어에서는 검색어와 상품 제목을 함께 인코딩한 뒤, 선호한 상품과 밀어낸 상품의 표현 차이를 비교합니다. 피드백을 세 묶음으로 나누고 한 묶음씩 뺀 세 방향이 모두 교체를 지지해야 합니다. 서로 다른 묶음에서 선호 방향이 일치하지 않으면 일반화를 보류할 수 있습니다. 선호한 상품의 원래 점수가 더 높은 경우가 5% 미만이면 오답 위주로 간주해 점수 차이의 영향을 줄이고, 다른 검색어의 선호 상품을 대조군으로 추가합니다.
+기존 v0.3.1 공통 선호 방식을 쓰려면 `mode="adaptive"`를 지정하세요. 서로 다른 피드백 검색어가 5개 미만이면 기존 Studio 미리보기 추정 방식을 사용하므로 결과를 주의해서 확인하세요. `editor.save_pretrained(path, mode="safe")`로 바로 내보낼 수도 있습니다. Safe의 기본 인코더 호출은 `editor.update_model(generalize=True, pair_encoder=PairEncoder())`와 같습니다. 모드와 쌍 인코더를 생략한 기존 경량 API의 동작은 유지합니다. 모드별로 원본 편집기에서 새로 만드세요. Python에서 Adaptive는 검색 깊이까지, Studio에서는 두 모드 모두 상위 10개까지 평가합니다.
 
-여기서 `conservative`는 교체에 필요한 점수 차이를 높입니다. 더 많은 변경을 허용하려면 `True`를 사용하세요. `context_encoder`는 후보 간 유사도를 반영하며 생략할 수 있습니다. 새 검색어마다 상위 `depth`개에 추가 추론이 발생합니다. 기본 쌍 인코더는 영어용이며 저장 폴더에 포함됩니다. 다시 불러올 때도 인코더 의존성이 필요합니다. 원본 가중치는 유지하며 `update_weights=True`와 함께 사용할 수 없습니다. 피드백이 늘면 원본 편집기에서 전체 이력으로 다시 만드세요.
+기본 PairEncoder는 all-MiniLM-L6-v2로 검색어와 두 상품의 제목을 읽습니다. 올린 상품과 내린 상품을 구분해 피드백마다 별도의 벡터를 학습합니다. Safe에서는 공통 단어가 있고 검색 의도와 후보 상품이 모두 비슷할 때만 순위를 다시 계산합니다.
+
+조건을 통과한 피드백만 모아 선호를 추정합니다. 한 검색어에서 여러 상품을 지나쳐도 한 번의 의견으로 계산합니다. 순위가 바뀌면 Studio의 **Based on** 또는 **Shared preference from**에 참고한 검색어가 표시됩니다. MS MARCO Cross-Encoder는 관련성을 따로 평가합니다. 점수 차이가 충분한 상품만 상위 세 자리로 올립니다. 직접 수정한 순위가 우선합니다.
+
+내보낸 모델에는 피드백을 준 검색어와 제외한 검색어, 상품 제목이 들어갑니다. 폴더를 비공개로 관리하세요. 기존에 저장한 모델은 이전 방식을 유지합니다. 새 방식을 쓰려면 편집기에서 다시 내보내세요.
+
+모드와 함께 `generalize="conservative"`를 지정하면 교체에 필요한 점수 차이를 높입니다. 더 많은 변경을 허용하려면 `True`를 사용하세요. 첫 실행 때 모델 두 개를 내려받습니다. 새 검색어는 매번 임베딩하고 조건을 통과한 검색어만 Safe에서 상위 10개 상품에 Cross-Encoder를 실행합니다. 별도 체크포인트에는 `PairEncoder(path, context_encoder=encoder)`로 의미 인코더를 연결하세요. 생략하면 단어가 겹치는지 확인합니다. 기본 쌍 인코더는 영어용이며 저장 폴더에 포함됩니다. 다시 불러올 때도 인코더 의존성이 필요합니다. 원본 가중치는 유지하며 `update_weights=True`와 함께 사용할 수 없습니다. 피드백이 늘면 원본 편집기에서 전체 이력으로 다시 만드세요.
 
 ### 저장되는 모델과 조건
 

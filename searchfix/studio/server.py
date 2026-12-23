@@ -209,7 +209,7 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 ):
                     if impact.job:
                         impact.job.result()
-                    worker = LiveImpact(impact.encoder, impact.device)
+                    worker = LiveImpact(impact.encoder, impact.device, impact.mode)
                     try:
                         worker.cache = impact.cache
                         worker._schedule(
@@ -296,7 +296,15 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                         )
                 n = publish(data["name"], model, expected)
                 return dict(verified=n, engines=selector.choices())
-            if action == "decision" and impact:
+            if action == "generalization" and impact:
+                selected = data.get("policy")
+                if selected not in ("safe", "adaptive"):
+                    raise ValueError("Invalid generalization mode")
+                previous = impact
+                enc = getattr(catalog, "studio_encoder", None) or pair_encoder
+                impact = LiveImpact(enc, previous.device, selected)
+                previous.close()
+            elif action == "decision" and impact:
                 target = data.get("target")
                 if target not in forecasts or type(data.get("accept")) is not bool:
                     raise ValueError("Refresh this prediction before reviewing it.")
@@ -323,7 +331,11 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                     impact.close()
                 enc = getattr(catalog, "studio_encoder", None) or pair_encoder
                 impact = (
-                    LiveImpact(enc, selector.settings.get("device", "auto"))
+                    LiveImpact(
+                        enc,
+                        selector.settings.get("device", "auto"),
+                        impact.mode if impact else "safe",
+                    )
                     if enc is not None
                     else None
                 )
@@ -433,12 +445,14 @@ def server(app, path=None, *, pair_encoder=None, models=None):
                 ]
         report = app.preview(watched) if query else None
         if impact:
+            meta["policy"] = impact.mode
             meta["model"] = impact.schedule(
                 app,
                 catalog,
                 query,
                 [*watched, *(r["query"] for r in queue)],
                 meta["issues"],
+                probe=probe if catalog else "",
             )
         version = secrets.token_hex(12)
         return dict(

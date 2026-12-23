@@ -12,6 +12,7 @@ from searchfix.fix.history import write_json
 from searchfix.fix.rules import Rule, arrange, validate
 from searchfix.update_model import bundle, selective, towers
 from searchfix.update_model.ranking import PairEncoder
+from searchfix.update_model.scope import Feedback
 
 from .runtime import progress
 
@@ -46,12 +47,33 @@ class StudioModel:
             ids = [index[d] for d in arrange(index, rules)]
         elif self.axes is not None:
             top = ids[:10]
-            perm = permutation(
-                self.catalog.scores(q, top) if top else [],
-                self.axes,
-                lambda: self.encoder(q, [docs[i]["title"] for i in top]),
-                self.context[list(top)] if self.context is not None else None,
-            )
+            titles = [docs[i]["title"] for i in top]
+            context = self.context[list(top)] if self.context is not None else None
+
+            def encode():
+                return self.encoder(q, titles)
+
+            if isinstance(self.axes, Feedback):
+                if not self.axes.shares_terms(q):
+                    return [docs[i] for i in ids]
+                perm, _ = self.axes.rank(
+                    q,
+                    titles,
+                    encode,
+                    context=context,
+                    request=self.encoder.context([q])[0]
+                    if self.axes.anchors is not None
+                    else None,
+                    relevance=getattr(self.encoder, "relevance", None),
+                )
+            else:
+                # Retain the exact serving policy of older snapshots.
+                perm = permutation(
+                    self.catalog.scores(q, top) if top else [],
+                    self.axes,
+                    encode,
+                    context,
+                )
             ids = [top[i] for i in perm] + list(ids[10:])
         return [docs[i] for i in ids]
 
@@ -104,7 +126,12 @@ class StudioModel:
                 if not isinstance(self.encoder, PairEncoder):
                     raise ValueError("Export needs a portable PairEncoder.")
                 self.encoder.save_pretrained(root / "pair_encoder")
-                data.update(axes=self.axes.tolist(), max_length=self.encoder.max_length)
+                data["max_length"] = self.encoder.max_length
+                data["mode"] = "safe" if isinstance(self.axes, Feedback) else "adaptive"
+                if isinstance(self.axes, Feedback):
+                    data["feedback"] = self.axes.save()
+                else:
+                    data["axes"] = self.axes.tolist()
                 if self.context is not None:
                     np.save(root / "context.npy", self.context, allow_pickle=False)
                     data["context"] = towers.save(
@@ -152,14 +179,21 @@ def load(root, data):
             provider, provider.documents, Catalog(provider.documents)
         )
     axes = encoder = context = None
-    if "axes" in data:
+    if "axes" in data or "feedback" in data:
         encoder = PairEncoder(
             root / "pair_encoder", local_files_only=True, max_length=data["max_length"]
         )
+        if "mode" in data and data["mode"] != (
+            "safe" if "feedback" in data else "adaptive"
+        ):
+            raise ValueError("Invalid transfer mode")
         dim = encoder.net.config.hidden_size
-        axes = np.asarray(data["axes"], float)
-        if axes.shape != (3, dim) or not np.isfinite(axes).all():
-            raise ValueError("Invalid transfer axes")
+        if "feedback" in data:
+            axes = Feedback.load(data["feedback"], dim)
+        else:
+            axes = np.asarray(data["axes"], float)
+            if axes.shape != (3, dim) or not np.isfinite(axes).all():
+                raise ValueError("Invalid transfer axes")
         if data.get("context"):
             encoder.context_encoder = towers.load(
                 data["context"], root / "context_encoder"
@@ -171,6 +205,12 @@ def load(root, data):
                 or not np.isfinite(context).all()
             ):
                 raise ValueError("Invalid context")
+        if (
+            isinstance(axes, Feedback)
+            and axes.anchors is not None
+            and (context is None or context.shape[1] != axes.anchors.shape[2])
+        ):
+            raise ValueError("Missing or incompatible semantic context")
     return StudioModel(
         catalog, [Rule(**r) for r in data["rules"]], axes, encoder, context
     )

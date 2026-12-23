@@ -377,6 +377,15 @@ def test_model_switch_and_preview(page, width, tmp_path, monkeypatch):
         page.locator("#hits .grip").nth(1).press("ArrowUp")
         page.wait_for_selector("#modelRows .forecast")
         assert base(SHOP_WATCH[0]).ids[0] == CASE_ID
+        assert page.input_value("#policy") == "safe"
+        for policy, description in [
+            ("adaptive", "more broadly"),
+            ("safe", "Limit changes"),
+        ]:
+            page.select_option("#policy", policy)
+            page.locator("#policyHelp", has_text=description).wait_for()
+            page.wait_for_selector("#modelRows .forecast")
+            assert base(SHOP_WATCH[0]).ids[0] == CASE_ID
         choose("dense")
         search()
         page.locator("#hits .grip").nth(1).press("ArrowUp")
@@ -554,7 +563,8 @@ def test_studio_log_and_release(page, width, tmp_path, monkeypatch):
 
 
 @pytest.mark.torch
-def test_studio_transfer_roundtrip(tmp_path):
+@pytest.mark.parametrize("policy", ["safe", "adaptive"])
+def test_studio_transfer_roundtrip(tmp_path, policy):
     from transformers import BertConfig, BertModel, BertTokenizerFast
 
     from searchfix import PairEncoder
@@ -581,14 +591,23 @@ def test_studio_transfer_roundtrip(tmp_path):
     docs = load_products()
     cat = RankedCatalog(local("bm25", docs, {})._fetch, docs, Catalog(docs))
     app = SearchFix.from_pretrained(cat)
-    worker = LiveImpact(PairEncoder(source, local_files_only=True))
+    worker = LiveImpact(PairEncoder(source, local_files_only=True), mode=policy)
+    api = local("bm25", docs, {})
+    api.move(api(SHOP_QUERY), rank=2, to=1)
+    updated = api.update_model(mode=policy, pair_encoder=worker.encoder)
+    updated.save_pretrained(tmp_path / "api")
+    loaded = SearchFix.from_pretrained(tmp_path / "api")
+    if policy == "safe":
+        assert loaded("milk").ids == api("milk").ids
+    assert loaded(SHOP_QUERY).ids == updated(SHOP_QUERY).ids
     try:
         for n, q in enumerate(("red", "blue", "sale", "phone", "case"), 1):
             app.move(app(q), rank=2, to=1)
             if n not in (1, 5):
                 continue
-            worker.schedule(app, cat, q, SHOP_WATCH, [])
+            worker.schedule(app, cat, q, SHOP_WATCH, [], probe=SHOP_WATCH[0])
             live = worker.job.result(timeout=20)["rows"]
+            assert live and live[0]["query"] == SHOP_WATCH[0]
             _, model, expected = worker.review(
                 app, cat, [*SHOP_WATCH, *(r.query for r in app.rules)]
             )
@@ -724,3 +743,146 @@ def test_bert_weight_preview_isolated(tmp_path, monkeypatch):
     assert report["changed"] and any(any(row) for row in report["edges"])
     assert report["scores"][before.ids[1]][1] > report["scores"][before.ids[0]][1]
     assert (original == app._fetch.get_scores(SHOP_QUERY)).all()
+
+
+def test_feedback_scopes_are_local_and_respect_exclusions():
+    import numpy as np
+
+    from searchfix.update_model.scope import Feedback
+
+    def encode(pairs):
+        return np.array(
+            [[1.0 if "wool" in t else 0, 1.0 if "phone" in t else 0] for _, t in pairs]
+        )
+
+    examples = [
+        ("coat", "wool coat"),
+        ("coat", "hooded coat"),
+        ("case", "phone case"),
+        ("case", "tablet case"),
+    ]
+    model = Feedback.fit(encode, examples, [("wool coat coat",), ()])
+    model = Feedback.load(json.loads(json.dumps(model.save())), 2)
+
+    def skip():
+        pytest.fail("unrelated queries should not run the pair encoder")
+
+    titles = ["hooded coat", "wool coat"]
+    for q in (
+        "milk",
+        "car",
+        "iphone 11 pro max unlocked",
+        "hooded coat",
+        "wool coat coat",
+    ):
+        assert model.rank(q, titles, skip) == ([0, 1], [])
+    assert model.rank("wool coat", titles, lambda: encode(examples[:2])[::-1]) == (
+        [1, 0],
+        ["coat"],
+    )
+    reverse = Feedback.fit(encode, examples[:2] + list(reversed(examples[:2])))
+    assert reverse.rank("coat coat", titles, lambda: encode(examples[:2])[::-1]) == (
+        [0, 1],
+        [],
+    )
+
+
+@pytest.mark.integration
+def test_coat_preview_limits_automatic_queries_and_honors_check():
+    import numpy as np
+
+    from searchfix.studio.impact import LiveImpact
+    from searchfix.studio.server import Catalog
+
+    class Probe:
+        context_encoder = None
+
+        def encode_pairs(self, pairs):
+            return np.array([[float("Dockers" in title), 1.0] for _, title in pairs])
+
+    cat = Catalog(Catalog.sample())
+    app = SearchFix.from_pretrained(cat)
+    app.move(app("coat"), rank=2, to=1)
+    worker = LiveImpact(Probe())
+    other = ["car", "milk", "iphone 11 pro max unlocked"]
+    try:
+        worker.schedule(app, cat, "coat", [*other, "wool coat"], [])
+        rows = worker.job.result(timeout=10)["rows"]
+        assert "wool coat" in {r["query"] for r in rows}
+        assert not set(other).intersection(r["query"] for r in rows)
+        worker.schedule(app, cat, "coat", other, [], probe="milk")
+        row = worker.job.result(timeout=10)["rows"][0]
+        assert row["query"] == "milk" and not row["related"]
+        assert row["perm"] == list(range(len(row["ids"])))
+        _, model, _ = worker.review(app, cat, other)
+        for q in other:
+            assert model(q) == cat(q)
+    finally:
+        worker.close()
+
+
+def test_semantic_scope_and_local_votes():
+    import numpy as np
+
+    from searchfix.update_model.scope import Feedback, _consensus
+
+    # A shared term is required. Two sources support the request and one is unrelated.
+    vectors = {
+        "running shoes": [1, 0, 0],
+        "trainers": [1, 0, 0],
+        "running trainers": [1, 0, 0],
+        "light": [0.8, 0.6, 0],
+        "heavy": [0.8, -0.6, 0],
+        "milk": [0, 0, 1],
+        "whole": [0, 0.6, 0.8],
+        "skim": [0, -0.6, 0.8],
+    }
+
+    def embed(texts):
+        return np.array([vectors[t] for t in texts])
+
+    def encode(rows):
+        return embed([t for _, t in rows])
+
+    pairs = [
+        ("running shoes", "light"),
+        ("running shoes", "heavy"),
+        ("trainers", "light"),
+        ("trainers", "heavy"),
+        ("milk", "skim"),
+        ("milk", "whole"),
+    ]
+    model = Feedback.fit(encode, pairs, context=embed)
+    model = Feedback.load(json.loads(json.dumps(model.save())), 3)
+
+    def rank(model):
+        ctx = embed(["heavy", "light"])
+        return model.rank(
+            "running trainers",
+            ["heavy", "light"],
+            lambda: ctx,
+            context=ctx,
+            request=embed(["running trainers"])[0],
+            relevance=lambda _: np.array([0.0, 7.0]),
+        )
+
+    assert not model.route(["sneakers"], embed(["running trainers"])).any()
+    assert rank(model) == ([1, 0], ["running shoes", "trainers"])
+    filtered = Feedback.fit(
+        encode, pairs, [[], ["running trainers"], []], context=embed
+    )
+    assert rank(filtered) == ([1, 0], ["running shoes"])
+    no_match = Feedback.fit(encode, pairs[:4], context=embed)
+    assert no_match.rank(
+        "milk",
+        ["whole", "skim"],
+        lambda: pytest.fail("unrelated pair"),
+        request=embed(["milk"])[0],
+    ) == ([0, 1], [])
+    assert np.allclose(
+        _consensus(np.array([[1.0, 0.0], [-1.0, 0.0]]), np.array([0.5, 0.5])), 0
+    )
+    assert rank(Feedback.fit(encode, pairs[:2] + pairs[2:4][::-1], context=embed)) == (
+        [0, 1],
+        [],
+    )

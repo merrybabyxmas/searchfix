@@ -16,7 +16,7 @@ from searchfix.update_model.vector import VectorIndex
 FORMAT = "searchfix/model-1"
 
 
-def update(provider, rules, generalize, *, pair_encoder=None):
+def update(provider, rules, generalize, *, pair_encoder=None, mode="safe"):
     if isinstance(provider, Connected):
         provider = provider.materialize()
     if isinstance(provider, (VectorIndex, BM25Provider)):
@@ -36,7 +36,7 @@ def update(provider, rules, generalize, *, pair_encoder=None):
                 "Fit selective transfer from the original model and complete feedback"
             )
         out = update(provider, (), False)
-        out.transfer = selective.learn(provider, rules, pair_encoder, generalize)
+        out.transfer = selective.learn(provider, rules, pair_encoder, generalize, mode)
         return out
     if isinstance(getattr(provider, "transfer", None), selective.Selective):
         if any(r.enabled for r in rules):

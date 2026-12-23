@@ -716,12 +716,32 @@ def test_selective_bundle(tmp_path):
     tower = SentenceTransformer(str(source), local_files_only=True)
     editor = SearchFix.from_pretrained(tower, ["red", "blue", "green", "gold"])
     pe = PairEncoder(source, local_files_only=True, context_encoder=tower)
-    with pytest.raises(ValueError, match="five"):
+    with pytest.raises(ValueError, match="needs feedback"):
         editor.update_model(generalize=True, pair_encoder=pe)
-    for query in ("red", "blue", "gold", "green", "sale"):
+    editor.prefer("red", positive=1, negative=0)
+    single = editor.update_model(generalize=True, pair_encoder=pe)
+    assert single("red").ids.index("1") < single("red").ids.index("0")
+    assert single("green").ids == editor("green").ids
+    for query in ("blue", "gold", "green", "sale"):
         editor.prefer(query, positive=1, negative=0)
     fitted = editor.update_model(generalize=True, pair_encoder=pe)
     assert not fitted.rules
+    assert fitted._fetch.transfer.mode == "safe"
+    with pytest.raises(ValueError, match="mode"):
+        editor.update_model(mode="unknown")
+    adaptive = editor.update_model(mode="adaptive", pair_encoder=pe)
+    assert adaptive._fetch.transfer.feedback is None
+    legacy = tmp_path / "legacy"
+    editor.save_pretrained(legacy, mode="adaptive", pair_encoder=pe)
+    import json
+
+    manifest = legacy / "model.json"
+    data = json.loads(manifest.read_text())
+    assert data["transfer"].pop("mode") == "adaptive"
+    manifest.write_text(json.dumps(data))
+    old = SearchFix.from_pretrained(legacy)
+    for query in ["red", "blue sale", "gold", "green sale"]:
+        assert old(query).ids == adaptive(query).ids
     path = tmp_path / "saved"
     fitted.save_pretrained(path)
     loaded = SearchFix.from_pretrained(path)

@@ -7,20 +7,29 @@ import numpy as np
 
 from searchfix.fix.history import write_json
 
+DEFAULT_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+DEFAULT_CONTEXT = "sentence-transformers/all-MiniLM-L6-v2"
+
 
 class PairEncoder:
-    """Frozen joint representation. The classifier's score is never used."""
+    """Frozen pair features with optional single-logit relevance and semantic context."""
 
     def __init__(
         self,
-        model="cross-encoder/ms-marco-MiniLM-L-6-v2",
+        model=DEFAULT_MODEL,
         *,
         device="cpu",
         max_length=48,
         local_files_only=False,
         context_encoder=None,
+        semantic=True,
     ):
-        from transformers import AutoModel, AutoTokenizer
+        from transformers import (
+            AutoConfig,
+            AutoModel,
+            AutoTokenizer,
+            BertForSequenceClassification,
+        )
 
         if type(max_length) is not int or max_length < 4:
             raise ValueError("Expected max_length >= 4")
@@ -29,13 +38,62 @@ class PairEncoder:
         self.tokenizer = AutoTokenizer.from_pretrained(
             model, local_files_only=local_files_only
         )
-        self.net = (
-            AutoModel.from_pretrained(
-                model, local_files_only=local_files_only, use_safetensors=True
-            )
-            .to(device)
-            .eval()
+        config = AutoConfig.from_pretrained(model, local_files_only=local_files_only)
+        args = dict(
+            config=config, local_files_only=local_files_only, use_safetensors=True
         )
+        self.scorer = None
+        if (
+            config.architectures == ["BertForSequenceClassification"]
+            and config.num_labels == 1
+        ):
+            classifier, info = BertForSequenceClassification.from_pretrained(
+                model, output_loading_info=True, **args
+            )
+            if any(
+                k.startswith(("classifier.", "bert.pooler."))
+                for k in info["missing_keys"]
+            ):
+                raise ValueError("Incomplete relevance head")
+            self.scorer = classifier.to(device).eval()
+            self.net = classifier.bert
+        else:
+            self.net = AutoModel.from_pretrained(model, **args).to(device).eval()
+        self.auto_context = (
+            semantic and str(model) == DEFAULT_MODEL and context_encoder is None
+        )
+        if self.auto_context:
+            from .towers import BertTower
+
+            self.context_encoder = BertTower(DEFAULT_CONTEXT, local=local_files_only)
+            self.context_encoder.tokenizer.model_max_length = 64
+            self.context_encoder.model.to(device)
+
+    def relevance(self, features):
+        """Use the original pooled classifier without another transformer pass."""
+        if self.scorer is None:
+            return None
+        import torch
+
+        with torch.inference_mode():
+            x = torch.as_tensor(features, device=self.net.device, dtype=self.net.dtype)
+            return (
+                self.scorer.classifier(self.net.pooler(x[:, None, :]))
+                .flatten()
+                .float()
+                .cpu()
+                .numpy()
+            )
+
+    def context(self, texts):
+        from . import towers
+        from .selective import unit
+
+        if self.context_encoder is None:
+            return None
+        if isinstance(self.context_encoder, (str, Path)):
+            self.context_encoder = towers.resolve(self.context_encoder)
+        return unit(towers.encode(self.context_encoder, texts)).astype("float32")
 
     def encode_pairs(self, pairs):
         import torch
@@ -59,7 +117,9 @@ class PairEncoder:
         return self.encode_pairs([(query, t) for t in titles])
 
     def save_pretrained(self, path):
-        self.net.save_pretrained(path, safe_serialization=True)
+        (self.scorer if self.scorer is not None else self.net).save_pretrained(
+            path, safe_serialization=True
+        )
         self.tokenizer.save_pretrained(path)
 
 

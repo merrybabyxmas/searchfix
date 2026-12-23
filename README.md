@@ -97,3 +97,25 @@ loaded(query).head(2)
 |---:|---|---|
 | 1 | Quad Lock Case | **Apple iPhone 11 Pro Max** |
 | 2 | Apple iPhone 11 Pro Max | Quad Lock Case |
+
+## Choose how edits affect other searches
+
+Install `pip install "searchfix[encoder]"` for Cross-Encoder generalization. In Studio, use **Generalization** in the impact panel. Switching modes refreshes predictions and clears the previous evaluation. Review the results again before exporting.
+
+| Mode | Behavior |
+| --- | --- |
+| **Safe** (default for Cross-Encoder generalization) | Require a shared query term, similar intent and supporting products. Two scores must agree before a candidate moves into the top three. |
+| **Adaptive** | Use the shared ranking direction from v0.3.1. It can affect unrelated queries. Check a sample of them before export. |
+
+Build each model from the same edited search instance. The default models target English and download on first use.
+
+```python
+def compare_modes(search):
+    from searchfix import PairEncoder
+
+    safe = search.update_model(generalize=True, pair_encoder=PairEncoder())
+    adaptive = search.update_model(mode="adaptive")
+    return safe, adaptive
+```
+
+The shortcut `search.update_model(mode="safe")` selects the default encoder. You can also call `search.save_pretrained("safe_model", mode="safe")` and reload with `SearchFix.from_pretrained("safe_model")`. A saved model keeps its policy. Rebuild from the editor to switch. Existing `update_model()` and `generalize=True` calls without a mode or pair encoder keep their lightweight behavior.

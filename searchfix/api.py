@@ -246,6 +246,7 @@ class SearchFix(Workspace):
         revision=None,
         update_weights=False,
         pair_encoder=None,
+        mode=None,
     ):
         """Fit a separate local retriever from enabled preferences, without profiles."""
         from searchfix.update_model.bundle import update
@@ -256,12 +257,27 @@ class SearchFix(Workspace):
             )
         if not isinstance(generalize, bool) and generalize != "conservative":
             raise ValueError("generalize must be False, True or 'conservative'")
+        if mode is not None:
+            if mode not in ("safe", "adaptive"):
+                raise ValueError("mode must be 'safe' or 'adaptive'")
+            if not generalize:
+                generalize = True
+            if pair_encoder is None:
+                from searchfix.update_model.ranking import DEFAULT_MODEL
+
+                pair_encoder = DEFAULT_MODEL
         rules = self._resolve(revision)
         if pair_encoder is not None and (not generalize or update_weights):
             raise ValueError(
                 "Use pair_encoder with generalize=True or 'conservative' and a frozen backbone"
             )
-        provider = update(self._fetch, rules, generalize, pair_encoder=pair_encoder)
+        provider = update(
+            self._fetch,
+            rules,
+            generalize,
+            pair_encoder=pair_encoder,
+            mode=mode or "safe",
+        )
         if update_weights:
             if isinstance(provider, engines.BM25Provider):
                 raise ValueError(
@@ -283,12 +299,14 @@ class SearchFix(Workspace):
         revision=None,
         update_weights=False,
         pair_encoder=None,
+        mode=None,
     ):
         """Compile the selected revision and save a standalone search model."""
         from searchfix.update_model.bundle import compiled, save
 
         if (
-            compiled(self._fetch)
+            mode is None
+            and compiled(self._fetch)
             and not self._resolve(revision)
             and not update_weights
             and pair_encoder is None
@@ -302,6 +320,7 @@ class SearchFix(Workspace):
             revision=revision,
             update_weights=update_weights,
             pair_encoder=pair_encoder,
+            mode=mode,
         )
         save(model._fetch, directory)
 

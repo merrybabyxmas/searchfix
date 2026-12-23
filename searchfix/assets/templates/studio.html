@@ -1805,6 +1805,14 @@
             ><span id="sideTitle">Related searches</span>
           </h2>
 
+          <div id="policyBox" hidden style="margin: 10px 0 14px">
+            <label for="policy">Generalization</label>
+            <select id="policy" style="width:100%;margin:6px 0" aria-describedby="policyHelp">
+              <option value="safe">Safe (default)</option>
+              <option value="adaptive">Adaptive</option>
+            </select>
+            <small id="policyHelp"></small>
+          </div>
           <div id="probeBar" hidden>
             <input
               id="probe"
@@ -1821,9 +1829,9 @@
             </div>
             <p id="ceNote" role="status"></p>
             <div id="modelRows"></div>
-            <small
-              >Top 10 Expand to accept the order or reject its first change.
-              Both decisions add feedback.</small
+            <small id="voteHelp" hidden
+              >Accept the order or reject the first change. Both count as
+              feedback.</small
             >
           </section>
           <div id="inbox" hidden></div>
@@ -2200,10 +2208,13 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
       );
       const previousScroll = panel.scrollTop;
       panel.replaceChildren();
+      $("voteHelp").hidden = true;
       const count = d.model.count;
       $("sampleCount").textContent =
         count + " " + (count === 1 ? "query" : "queries");
-      $("ceLabel").textContent = count < 5 ? "Early preview" : "Three checks";
+      $("ceLabel").textContent = result.semantic
+        ? "Semantic preview"
+        : "Preview";
       const msg = $("ceNote");
       if (!count) {
         msg.textContent = "Move a result to preview changes to other searches.";
@@ -2218,15 +2229,9 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         return;
       }
       if (!["partial", "ready"].includes(result.phase)) return;
-      msg.textContent = result.abstain
-        ? "The checks disagreed. Rankings stayed the same."
-        : count < 5
-          ? "Edit " +
-            (5 - count) +
-            " more " +
-            (count === 4 ? "query" : "queries") +
-            " to run all three checks."
-          : "A result moves up only if all three checks agree.";
+      msg.textContent = result.rows.length
+        ? "Open a search to compare the top 10."
+        : "No similar searches found.";
       if (result.phase === "partial")
         msg.textContent =
           "Scored " + result.rows.length + " of " + result.total + " searches…";
@@ -2238,7 +2243,13 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         msg.textContent += " This query already has edits.";
       if (!result.rows.length)
         panel.append(make("p", "Check an unedited query above to preview it."));
-      for (const { query: name, titles, perm } of result.rows) {
+      for (const {
+        query: name,
+        titles,
+        perm,
+        sources,
+        related,
+      } of result.rows) {
         const changes = perm.flatMap((k, i) => (k === i ? [] : [[k, i]]));
         const row = make("details");
         row.className = "forecast";
@@ -2250,12 +2261,22 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
           badge(
             titles.length < 2
               ? "Too few results"
-              : changes.length
-                ? changes.length + " moved"
-                : "No change",
+              : related === false
+                ? "Outside scope"
+                : changes.length
+                  ? changes.length + " moved"
+                  : "No change",
             changes.length ? "rise" : "",
           ),
         );
+        if (sources?.length)
+          heading.firstChild.append(
+            make(
+              "small",
+              (sources.length > 1 ? "Shared preference from " : "Based on ") +
+                sources.join(", "),
+            ),
+          );
         row.append(heading);
         if (titles.length > 1 && perm[0] === 0 && changes.length)
           heading.firstChild.append(make("small", "No change at #1"));
@@ -2280,6 +2301,7 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
           all.append(line);
         });
         if (changes.length) {
+          $("voteHelp").hidden = false;
           const votes = make("footer");
           votes.className = "votes";
           for (const accept of [true, false]) {
@@ -2365,6 +2387,11 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
       $("overview").hidden = !d.issues;
       $("source").hidden = !d.queries?.length;
       $("probeBar").hidden = !d.issues || !d.query;
+      $("policyBox").hidden = !d.policy;
+      $("policy").value = d.policy || "safe";
+      $("policyHelp").textContent = d.policy === "adaptive"
+        ? "Apply shared preferences more broadly. Review unrelated searches before export."
+        : "Limit changes to searches supported by individual edits.";
       refreshModel(d);
       $("probe").value = d.probe || "";
       $("inbox").hidden = true;
@@ -3287,7 +3314,7 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
         );
         $("risk").textContent = [
           r.early
-            ? "Fewer than five edited queries. Transfer is provisional."
+            ? "Only a few searches have edits. Check the proposed rankings before exporting."
             : "",
           a.degraded ? a.degraded + " queries lost NDCG." : "",
           !a.graded ? "No quality labels available." : "",
@@ -3633,6 +3660,14 @@ iphone 11 pro max,4334-e-1,2,1,1</pre>
             false;
       }
     }
+    $("policy").onchange = async () => {
+      const selected = $("policy").value;
+      $("policy").disabled = true;
+      try {
+        if (!(await send("generalization", {policy: selected})))
+          $("policy").value = state.policy;
+      } finally { $("policy").disabled = false; }
+    };
     document.querySelector("form").onsubmit = (e) => {
       e.preventDefault();
       send("search");

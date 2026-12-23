@@ -97,10 +97,12 @@ def order(scores, projections, context, conservative):
 @dataclass
 class Selective:
     encoder: PairEncoder
-    axes: np.ndarray
+    axes: np.ndarray | None
     context: np.ndarray | None
     offsets: dict
     conservative: bool
+    feedback: object = None
+    mode: str = "safe"
 
     def save(self, root):
         self.encoder.save_pretrained(root / "pair_encoder")
@@ -108,10 +110,20 @@ class Selective:
             np.save(root / "context.npy", self.context, allow_pickle=False)
         return dict(
             kind="selective",
-            axes=self.axes.tolist(),
+            mode=self.mode,
+            **(
+                {"feedback": self.feedback.save()}
+                if self.feedback is not None
+                else {"axes": self.axes.tolist()}
+            ),
             offsets=self.offsets,
             conservative=self.conservative,
             context=self.context is not None,
+            query_encoder=(
+                towers.save(self.encoder.context_encoder, root / "context_encoder")
+                if self.feedback is not None and self.feedback.anchors is not None
+                else None
+            ),
             max_length=self.encoder.max_length,
         )
 
@@ -121,9 +133,18 @@ def load(root, state, size):
     if not folder.is_dir():
         raise ValueError("Missing local pair encoder")
     encoder = PairEncoder(folder, local_files_only=True, max_length=state["max_length"])
-    axes = np.asarray(state["axes"], float)
-    if axes.shape != (3, encoder.net.config.hidden_size) or not np.isfinite(axes).all():
-        raise ValueError("Invalid transfer axes")
+    from .scope import Feedback
+
+    feedback = axes = None
+    if "feedback" in state:
+        feedback = Feedback.load(state["feedback"], encoder.net.config.hidden_size)
+    else:
+        axes = np.asarray(state["axes"], float)
+        if (
+            axes.shape != (3, encoder.net.config.hidden_size)
+            or not np.isfinite(axes).all()
+        ):
+            raise ValueError("Invalid transfer axes")
     context = (
         np.load(root / "context.npy", allow_pickle=False) if state["context"] else None
     )
@@ -131,6 +152,16 @@ def load(root, state, size):
         context.ndim != 2 or len(context) != size or not np.isfinite(context).all()
     ):
         raise ValueError("Invalid transfer context")
+    if feedback is not None and feedback.anchors is not None:
+        if (
+            context is None
+            or context.shape[1] != feedback.anchors.shape[2]
+            or not state.get("query_encoder")
+        ):
+            raise ValueError("Missing or incompatible semantic context")
+        encoder.context_encoder = towers.load(
+            state["query_encoder"], root / "context_encoder"
+        )
     offsets = state["offsets"]
     for key, row in offsets.items():
         if (
@@ -142,12 +173,21 @@ def load(root, state, size):
             )
         ):
             raise ValueError("Invalid query adjustments")
-    return Selective(encoder, axes, context, offsets, state["conservative"])
+    policy = state.get("mode", "safe" if feedback is not None else "adaptive")
+    if (
+        policy not in ("safe", "adaptive")
+        or (feedback is not None and policy != "safe")
+        or (feedback is None and policy == "safe" and axes.any())
+    ):
+        raise ValueError("Invalid transfer mode")
+    return Selective(
+        encoder, axes, context, offsets, state["conservative"], feedback, policy
+    )
 
 
-def learn(provider, rules, encoder, mode):
+def learn(provider, rules, encoder, mode, policy="safe"):
     if isinstance(encoder, (str, Path)):
-        encoder = PairEncoder(encoder)
+        encoder = PairEncoder(encoder, semantic=policy == "safe")
     if not isinstance(encoder, PairEncoder):
         raise TypeError("Pass a PairEncoder or a model path")
     docs = provider.documents
@@ -165,18 +205,23 @@ def learn(provider, rules, encoder, mode):
             grouped.setdefault(rule.query, []).append(
                 (lookup[rule.prefer], lookup[rule.over])
             )
-    if len(grouped) < 5:
-        raise ValueError(
-            "Selective transfer needs at least five distinct feedback queries"
-        )
+    from .scope import Feedback
+
+    if not grouped:
+        raise ValueError("Selective transfer needs feedback")
     offsets = {}
-    gaps = []
     examples = []
-    controls = []
-    sizes = []
-    # A distinct comparison from another query breaks the query-title
-    # association without requiring any external purchase or impression logs.
+    exclusions = []
+    for rule in rules:
+        if rule.enabled and rule.origin == "manual":
+            exclusions.append(rule.exclusions)
+            examples.extend(
+                (rule.query, titles[lookup[key]]) for key in (rule.prefer, rule.over)
+            )
+    controls, sizes, gaps = [], [], []
     previous = list(grouped.values())[-1][0][0]
+    if policy == "adaptive":
+        examples = []
     for query, pairs in grouped.items():
         ids = list(dict.fromkeys(i for pair in pairs for i in pair))
         if isinstance(provider, BM25Provider):
@@ -189,20 +234,38 @@ def learn(provider, rules, encoder, mode):
         offsets[transfer.fingerprint(query)] = {
             str(i): float(values[query][i] - original[i]) for i in ids
         }
-        gaps.append(np.mean([original[p] - original[n] for p, n in pairs]))
-        for p, n in pairs:
-            examples.extend([(query, titles[p]), (query, titles[n])])
-            controls.append((query, titles[previous]))
-        previous = pairs[0][0]
-        sizes.append(len(pairs))
-
-    axes = fit_axes(encoder.encode_pairs, examples, controls, sizes, gaps)
+        if policy == "adaptive":
+            gaps.append(np.mean([original[p] - original[n] for p, n in pairs]))
+            for p, n in pairs:
+                examples.extend([(query, titles[p]), (query, titles[n])])
+                controls.append((query, titles[previous]))
+            previous = pairs[0][0]
+            sizes.append(len(pairs))
+    feedback = (
+        Feedback.fit(
+            encoder.encode_pairs,
+            examples,
+            exclusions,
+            encoder.context if encoder.context_encoder is not None else None,
+        )
+        if examples and policy == "safe"
+        else None
+    )
+    axes = None if feedback else np.zeros((3, encoder.net.config.hidden_size))
+    if policy == "adaptive":
+        axes = fit_axes(
+            encoder.encode_pairs, examples, controls, sizes, gaps, preview=True
+        )
     context = None
-    if encoder.context_encoder is not None:
+    if encoder.context_encoder is not None and not (
+        policy == "adaptive" and encoder.auto_context
+    ):
         context = unit(
             towers.encode(towers.resolve(encoder.context_encoder), titles)
         ).astype("float32")
-    return Selective(encoder, axes, context, offsets, mode == "conservative")
+    return Selective(
+        encoder, axes, context, offsets, mode == "conservative", feedback, policy
+    )
 
 
 def rank(provider, query, scores):
@@ -227,9 +290,31 @@ def _rank(provider, query, scores):
     rows = [_record(provider.documents[i], i, scores[i]) for i in ids]
     if not learned:
         return transfer.apply(state, query, rows)
-    if source is not None or len(rows) < 2 or not state.axes.any():
+    if source is not None or len(rows) < 2:
         return rows
-    projections = state.encoder(query, [r["title"] for r in rows]) @ state.axes.T
+    if state.feedback is not None:
+        if not state.feedback.shares_terms(query):
+            return rows
+        ids = ids[:10]
+    titles = [r["title"] for r in rows[: len(ids)]]
     context = None if state.context is None else state.context[ids]
-    permutation = order(scores[ids], projections, context, state.conservative)
-    return [dict(rows[j], score=rows[i]["score"]) for i, j in enumerate(permutation)]
+    if state.feedback is not None:
+        permutation, _ = state.feedback.rank(
+            query,
+            titles,
+            lambda: state.encoder(query, titles),
+            state.conservative,
+            context,
+            request=state.encoder.context([query])[0]
+            if state.feedback.anchors is not None
+            else None,
+            relevance=state.encoder.relevance,
+        )
+    elif state.axes.any():
+        projections = state.encoder(query, titles) @ state.axes.T
+        permutation = order(scores[ids], projections, context, state.conservative)
+    else:
+        return rows
+    return [
+        dict(rows[j], score=rows[i]["score"]) for i, j in enumerate(permutation)
+    ] + rows[len(permutation) :]

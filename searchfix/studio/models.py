@@ -304,7 +304,10 @@ class Selector:
             provider = model._fetch
             if restored:
                 if hasattr(provider.encoder, "net"):
-                    provider.encoder.net.to(device)
+                    model_net = getattr(provider.encoder, "scorer", None)
+                    (model_net if model_net is not None else provider.encoder.net).to(
+                        device
+                    )
                     context = getattr(provider.encoder, "context_encoder", None)
                     if hasattr(context, "to"):
                         context.to(device)
