@@ -63,10 +63,6 @@ jobs:
           with server(SearchFix.from_pretrained(catalog)) as http:
               assert http.server_port > 0
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: distributions
-          path: dist/*
 
   browser:
     runs-on: ubuntu-latest

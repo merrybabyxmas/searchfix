@@ -2,7 +2,7 @@ name: Build and publish to PyPI
 
 on:
   push:
-    branches: [main, 'publish/v*']
+    branches: ['publish/v*']
   release:
     types: [published]
 
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'release' || github.event.created
     permissions:
       contents: read
       actions: read
@@ -23,7 +24,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Check the release version
-        if: github.ref != 'refs/heads/main'
         run: |
           python - <<'PY'
           import os, tomllib
@@ -59,6 +59,7 @@ jobs:
           python -c "from searchfix import SearchFix"
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: packages
           path: dist/
           if-no-files-found: error
