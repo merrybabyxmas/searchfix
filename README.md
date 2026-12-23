@@ -1,4 +1,16 @@
 <p align="center">
+  <strong>English</strong> · <a href="docs/story/ko/01.md">한국어</a>
+</p>
+
+<p align="center">
+  <a href="docs/story/en/02.md"><img src="docs/story/en/01.png" width="720" alt="Why I built SearchFix"></a>
+</p>
+
+<p align="center">
+  1 / 8 &emsp; <a href="docs/story/en/02.md">Next →</a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/searchfix/assets/images/logo_dark.png">
     <img src="https://raw.githubusercontent.com/merrybabyxmas/searchfix/main/searchfix/assets/images/logo.png" alt="SearchFix" width="320">
