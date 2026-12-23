@@ -43,13 +43,13 @@ For neural models and GPU selection, install `pip install "searchfix[encoder]"`.
 
 ## Try it in Colab
 
-Start with **01 Fix Search**. Run the first cell once, then jump to any example.
+Start with **01 Fix Search**. Run the first cell once, then jump to any example. The three notebooks also ship with the Python package. To locate the installed copies, run `python -c "from importlib.resources import files; print(files('searchfix') / 'examples')"`. Copy them to a writable folder before editing.
 
 | Notebook | What you'll do | |
 | :--- | :--- | :---: |
 | [**01 Fix Search**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) | Move a phone above its case, preview related searches, and undo the edit. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/01_Fix_Search.ipynb) |
-| [**02 Connect Models**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) | Connect a search engine and reload your edits after saving. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) |
-| [**03 Improve Ranking**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) | Compare rankings after 1, 3, and 5 edits and test how feedback affects new queries. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) |
+| [**02 Connect Models**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) | Connect a search engine, save Safe and Adaptive models, and verify their rankings after reload. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/02_Connect_Models.ipynb) |
+| [**03 Improve Ranking**](https://github.com/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) | Compare Safe and Adaptive on new queries after 1, 3, and 5 edits. | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/merrybabyxmas/searchfix/blob/main/examples/03_Improve_Ranking.ipynb) |
 
 ## Move the phone above its case
 
